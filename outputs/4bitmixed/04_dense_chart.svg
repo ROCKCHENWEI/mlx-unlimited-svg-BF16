@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <circle id="plot-marker" r="4" fill="#f12b2b" stroke="#ffffff" stroke-width="1" cy="183"/>
+  </defs>
+  <g id="background">
+    <path d="M0 183H1024V842H0Z" fill="#ffffff"/>
+    <path d="M96 272H951V724H96Z" fill="#f7f9fa"/>
+  </g>
+  <g id="grid" fill="none">
+    <path d="M96 272H951M96 362H951M96 453H951M96 544H951M96 635H951" stroke="#d4d9dd" stroke-width="1"/>
+    <path d="M96 272V724H951V272" stroke="#8c9fb5" stroke-width="1"/>
+  </g>
+  <g id="bm6-ml2" fill="#2b6ef7" stroke="#ffffff" stroke-width="1">
+    <path d="M120 473H135V724H120Z"/>
+    <path d="M189 373H204V724H189Z"/>
+    <path d="M258 343H274V724H258Z"/>
+    <path d="M328 396H343V724H328Z"/>
+    <path d="M397 512H412V724H397Z"/>
+    <path d="M467 575H482V724H467Z"/>
+    <path d="M537 439H552V724H537Z"/>
+    <path d="M607 356H622V724H607Z"/>
+    <path d="M676 350H691V724H676Z"/>
+    <path d="M746 424H761V724H746Z"/>
+    <path d="M815 555H830V724H815Z"/>
+    <path d="M885 532H900V724H885Z"/>
+  </g>
+  <g id="b16-ml2" fill="#ffa30b" stroke="#ffffff" stroke-width="1">
+    <path d="M152 513H167V724H152Z"/>
+    <path d="M221 575H237V724H221Z"/>
+    <path d="M291 439H306V724H291Z"/>
+    <path d="M361 356H376V724H361Z"/>
+    <path d="M430 350H445V724H430Z"/>
+    <path d="M500 424H515V724H500Z"/>
+    <path d="M570 555H585V724H570Z"/>
+    <path d="M639 533H654V724H639Z"/>
+    <path d="M709 408H724V724H709Z"/>
+    <path d="M778 346H793V724H778Z"/>
+    <path d="M848 364H863V724H848Z"/>
+    <path d="M917 456H932V724H917Z"/>
+  </g>
+  <g id="8-bit-ml" fill="#0bbf8b" stroke="#ffffff" stroke-width="1">
+    <path d="M136 343H151V724H136Z"/>
+    <path d="M205 396H220V724H205Z"/>
+    <path d="M275 513H290V724H275Z"/>
+    <path d="M345 575H360V724H345Z"/>
+    <path d="M414 439H429V724H414Z"/>
+    <path d="M484 356H499V724H484Z"/>
+    <path d="M553 350H568V724H553Z"/>
+    <path d="M623 424H638V724H623Z"/>
+    <path d="M693 555H708V724H693Z"/>
+    <path d="M762 533H777V724H762Z"/>
+    <path d="M832 408H847V724H832Z"/>
+    <path d="M901 346H916V724H901Z"/>
+  </g>
+  <g id="target-sla" fill="#e52628" stroke="#ffffff" stroke-width="1">
+    <path d="M142 343 212 366 282 432 352 525 421 523 491 430 561 366 630 343 700 367 769 433 839 527 908 521V724H839L769 433 700 367 630 343 561 366 491 430 421 523 352 525 282 432 212 366Z"/>
+  </g>
+  <g id="chart-title" font-family="Arial, Helvetica, sans-serif" fill="#111827" font-size="10">
+    <text x="512" y="256" text-anchor="middle" font-size="24" data-ocr="Quarterly Throughput &amp; Latency Metrics">Quarterly Throughput &amp; Latency Metrics</text>
+  </g>
+  <g id="value-labels" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#4b5563" text-anchor="end">
+    <text x="79" y="276" data-ocr="100%">100%</text>
+    <text x="71" y="367" data-ocr="80%">80%</text>
+    <text x="71" y="458" data-ocr="60%">60%</text>
+    <text x="71" y="549" data-ocr="40%">40%</text>
+    <text x="71" y="640" data-ocr="20%">20%</text>
+    <text x="64" y="730" data-ocr="0%">0%</text>
+  </g>
+  <g id="month-labels" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#4b5563" text-anchor="middle">
+    <text x="144" y="748" data-ocr="M01">M01</text>
+    <text x="213" y="748" data-ocr="M02">M02</text>
+    <text x="283" y="748" data-ocr="M03">M03</text>
+    <text x="353" y="748" data-ocr="M04">M04</text>
+    <text x="423" y="748" data-ocr="M05">M05</text>
+    <text x="493" y="748" data-ocr="M06">M06</text>
+    <text x="562" y="748" data-ocr="M07">M07</text>
+    <text x="632" y="748" data-ocr="M08">M08</text>
+    <text x="701" y="748" data-ocr="M09">M09</text>
+    <text x="771" y="748" data-ocr="M10">M10</text>
+    <text x="840" y="748" data-ocr="M11">M11</text>
+    <text x="910" y="748" data-ocr="M12">M12</text>
+  </g>
+  <g id="legend" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#1b293b">
+    <path d="M190 774H209V793H190Z" fill="#2b6ef7" stroke="#ffffff" stroke-width="1"/>
+    <text x="216" y="788" data-ocr="BF16 MLX">BF16 MLX</text>
+    <path d="M366 774H385V793H366Z" fill="#0bbf8b" stroke="#ffffff" stroke-width="1"/>
+    <text x="392" y="788" data-ocr="8-bit MLX">8-bit MLX</text>
+    <path d="M541 774H561V793H541Z" fill="#ffa30b" stroke="#ffffff" stroke-width="1"/>
+    <text x="568" y="788" data-ocr="4-bit MLX">4-bit MLX</text>
+    <path d="M717 774H737V793H717Z" fill="#e52628" stroke="#ffffff" stroke-width="1"/>
+    <text x="744" y="788" data-ocr="Target SLA">Target SLA</text>
+  </g>
+</svg>

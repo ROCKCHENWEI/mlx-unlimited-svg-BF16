@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="landscape-boundary">
+      <circle cx="512" cy="512" r="419"/>
+    </clipPath>
+  </defs>
+  <g id="background">
+    <path fill="#ffffff" d="M0 0H1024V1024H0Z"/>
+  </g>
+  <g id="sky">
+    <circle cx="512" cy="512" r="419" fill="#214982"/>
+  </g>
+  <g id="sun">
+    <circle cx="673" cy="320" r="103" fill="#fcc21f"/>
+  </g>
+  <g id="moon-details" fill="#ffffff">
+    <circle cx="376" cy="200" r="11"/>
+    <circle cx="273" cy="251" r="14"/>
+    <circle cx="467" cy="286" r="12"/>
+    <circle cx="313" cy="354" r="10"/>
+  </g>
+  <g id="mountains" clip-path="url(#landscape-boundary)">
+    <g id="distant-mountain">
+      <path fill="#475569" d="M140 666 398 353 531 515 393 666Z"/>
+    </g>
+    <g id="mountain-snowcaps" fill="#f2f5f6">
+      <path d="M333 435 398 353 463 435 398 413Z"/>
+      <path d="M590 454 648 388 707 454 648 439Z"/>
+    </g>
+    <g id="foreground-mountain">
+      <path fill="#333f50" d="M393 666 648 388 898 666Z"/>
+    </g>
+  </g>
+  <g id="meadow" clip-path="url(#landscape-boundary)">
+    <path fill="#0eb582" d="M0 666H1024V1024H0Z"/>
+  </g>
+  <g id="foreground-peak" clip-path="url(#landscape-boundary)">
+    <path fill="#0da6e6" d="M0 666H559L702 888 512 1024 0 888Z"/>
+  </g>
+  <g id="circular-frame">
+    <path fill="#0c1426" fill-rule="evenodd" d="M512 80A432 432 0 1 1 512 944 432 432 0 1 1 512 80ZM512 94A418 418 0 1 0 512 930 418 418 0 1 0 512 94Z"/>
+  </g>
+</svg>

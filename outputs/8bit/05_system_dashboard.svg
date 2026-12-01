@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path d="M0 146H1024V878H0Z" fill="#eef3f8"/>
+  </g>
+  <g id="header" font-size="11">
+    <path d="M0 146H1024V202H0Z" fill="#0b1429"/>
+    <text x="27" y="184" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="-1" data-ocr="MLX Compute Telemetry">MLX Compute Telemetry</text>
+    <rect x="856" y="159" width="139" height="31" rx="10" fill="#0bb582"/>
+    <text x="926" y="179" text-anchor="middle" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="11" data-ocr="M3 MAX LIVE">M3 MAX LIVE</text>
+  </g>
+  <g id="telemetry-cards" fill="#fff" stroke="#b9c5d5" stroke-width="1">
+    <rect x="35" y="224" width="221" height="94" rx="11"/>
+    <rect x="280" y="224" width="221" height="94" rx="11"/>
+    <rect x="525" y="224" width="221" height="94" rx="11"/>
+    <rect x="769" y="224" width="221" height="94" rx="11"/>
+  </g>
+  <g id="telemetry-profile-labels" font-family="Arial, Helvetica, sans-serif" font-size="12" letter-spacing="1" fill="#6b7b94">
+    <text x="50" y="250" data-ocr="Prefill Speed">Prefill Speed</text>
+    <text x="295" y="250" data-ocr="8-bit Decode">8-bit Decode</text>
+    <text x="540" y="250" data-ocr="4-bit Disk">4-bit Disk</text>
+    <text x="785" y="250" data-ocr="XML Pass Rate">XML Pass Rate</text>
+  </g>
+  <g id="telemetry-profile-values" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="1" fill="#0c1425">
+    <text x="50" y="289" data-ocr="3,140 tok/s">3,140 tok/s</text>
+    <text x="295" y="289" data-ocr="212 tok/s">212 tok/s</text>
+    <text x="540" y="289" data-ocr="2.7 GB">2.7 GB</text>
+    <text x="785" y="289" data-ocr="100%">100%</text>
+  </g>
+  <g id="telemetry-category-markers">
+    <path d="M30 223H37V319H30Z" fill="#2460f0"/>
+    <path d="M275 223H282V319H275Z" fill="#00b782"/>
+    <path d="M520 223H527V319H520Z" fill="#f5a000"/>
+    <path d="M765 223H772V319H765Z" fill="#8b4df5"/>
+  </g>
+  <g id="distribution-panel" font-size="11">
+    <rect x="30" y="340" width="555" height="275" rx="12" fill="#fff" stroke="#b9c5d5" stroke-width="1"/>
+    <text x="50" y="373" fill="#0c1425" font-family="Arial, Helvetica, sans-serif" font-size="16" letter-spacing="1" data-ocr="MoE Layer Routing Distribution (L0 - L11)">MoE Layer Routing Distribution (L0 - L11)</text>
+  </g>
+  <g id="routing-bars">
+    <path d="M55 464H84V571H55Z" fill="#64748b"/>
+    <g fill="#2560ec">
+      <path d="M97 401H126V571H97Z"/>
+      <path d="M140 391H168V571H140Z"/>
+      <path d="M182 438H211V571H182Z"/>
+      <path d="M225 505H253V571H225Z"/>
+      <path d="M267 427H296V571H267Z"/>
+      <path d="M309 389H338V571H309Z"/>
+      <path d="M352 409H380V571H352Z"/>
+      <path d="M394 477H423V571H394Z"/>
+      <path d="M437 462H465V571H437Z"/>
+      <path d="M479 401H508V571H479Z"/>
+      <path d="M522 391H550V571H522Z"/>
+    </g>
+  </g>
+  <g id="routing-labels" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#0c1425" text-anchor="middle">
+    <text x="67" y="592" data-ocr="L0">L0</text>
+    <text x="109" y="592" data-ocr="L1">L1</text>
+    <text x="152" y="592" data-ocr="L2">L2</text>
+    <text x="194" y="592" data-ocr="L3">L3</text>
+    <text x="237" y="592" data-ocr="L4">L4</text>
+    <text x="279" y="592" data-ocr="L5">L5</text>
+    <text x="322" y="592" data-ocr="L6">L6</text>
+    <text x="364" y="592" data-ocr="L7">L7</text>
+    <text x="407" y="592" data-ocr="L8">L8</text>
+    <text x="449" y="592" data-ocr="L9">L9</text>
+    <text x="493" y="592" data-ocr="L10">L10</text>
+    <text x="536" y="592" data-ocr="L11">L11</text>
+  </g>
+  <g id="memory-panel" font-size="11">
+    <rect x="608" y="340" width="387" height="275" rx="12" fill="#fff" stroke="#b9c5d5" stroke-width="1"/>
+    <text x="629" y="373" fill="#0c1425" font-family="Arial, Helvetica, sans-serif" font-size="16" letter-spacing="1" data-ocr="Memory Footprint">Memory Footprint</text>
+  </g>
+  <g id="memory-range-bars">
+    <g fill="#e2e8f0">
+      <rect x="629" y="425" width="338" height="17" rx="7"/>
+      <rect x="629" y="472" width="338" height="17" rx="7"/>
+      <rect x="629" y="519" width="338" height="17" rx="7"/>
+      <rect x="629" y="566" width="338" height="17" rx="7"/>
+    </g>
+    <rect x="629" y="425" width="298" height="17" rx="7" fill="#2560f1"/>
+    <rect x="629" y="472" width="189" height="17" rx="7" fill="#0ab581"/>
+    <rect x="629" y="519" width="144" height="17" rx="7" fill="#f5a000"/>
+    <rect x="629" y="566" width="116" height="17" rx="7" fill="#ed4099"/>
+  </g>
+  <g id="memory-row-labels" font-family="Arial, Helvetica, sans-serif" font-size="12" letter-spacing="1" fill="#0c1425">
+    <text x="629" y="418" data-ocr="BF16 Weights">BF16 Weights</text>
+    <text x="629" y="465" data-ocr="8-bit Weights">8-bit Weights</text>
+    <text x="629" y="513" data-ocr="4-bit Mixed">4-bit Mixed</text>
+    <text x="629" y="560" data-ocr="4-bit Compact">4-bit Compact</text>
+  </g>
+  <g id="precision-summary-panel">
+    <rect x="30" y="637" width="966" height="211" rx="12" fill="#fff" stroke="#b9c5d5" stroke-width="1"/>
+    <path d="M48 708H977" fill="none" stroke="#d3dae3" stroke-width="1"/>
+  </g>
+  <g id="precision-panel-headings" font-family="Arial, Helvetica, sans-serif" font-size="12">
+    <text x="50" y="668" fill="#0c1425" font-size="16" letter-spacing="1" data-ocr="Precision Summary Matrix">Precision Summary Matrix</text>
+    <g fill="#6b7b94" font-size="12" letter-spacing="1">
+      <text x="50" y="698" data-ocr="Precision">Precision</text>
+      <text x="267" y="698" text-anchor="middle" data-ocr="Vision (s)">Vision (s)</text>
+      <text x="465" y="698" text-anchor="middle" data-ocr="Prefill (tok/s)">Prefill (tok/s)</text>
+      <text x="664" y="698" text-anchor="middle" data-ocr="Decode (tok/s)">Decode (tok/s)</text>
+      <text x="830" y="698" text-anchor="middle" data-ocr="Status">Status</text>
+    </g>
+  </g>
+  <g id="precision-table" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#0c1425">
+    <g id="vision-table" text-anchor="end">
+      <text x="81" y="733" data-ocr="BF16">BF16</text>
+      <text x="81" y="764" data-ocr="8-bit">8-bit</text>
+      <text x="81" y="795" data-ocr="4-bit-mixed">4-bit-mixed</text>
+      <text x="81" y="826" data-ocr="4-bit">4-bit</text>
+    </g>
+    <g id="status-table" text-anchor="middle">
+      <text x="260" y="733" data-ocr="1.61 s">1.61 s</text>
+      <text x="260" y="764" data-ocr="1.57 s">1.57 s</text>
+      <text x="260" y="795" data-ocr="1.59 s">1.59 s</text>
+      <text x="260" y="826" data-ocr="1.58 s">1.58 s</text>
+      <text x="450" y="733" data-ocr="3,035">3,035</text>
+      <text x="450" y="764" data-ocr="2,528">2,528</text>
+      <text x="450" y="795" data-ocr="2,540">2,540</text>
+      <text x="450" y="826" data-ocr="2,520">2,520</text>
+      <text x="639" y="733" data-ocr="131.5">131.5</text>
+      <text x="639" y="764" data-ocr="203.3">203.3</text>
+      <text x="639" y="795" data-ocr="158.7">158.7</text>
+      <text x="639" y="826" data-ocr="245.0">245.0</text>
+    </g>
+    <g id="status-legend" text-anchor="end">
+      <text x="843" y="733" fill="#0bb582" data-ocr="PASS">PASS</text>
+      <text x="843" y="768" fill="#0bb582" data-ocr="PASS">PASS</text>
+      <text x="843" y="795" fill="#0bb582" data-ocr="PASS">PASS</text>
+      <text x="843" y="826" fill="#0bb582" data-ocr="PASS">PASS</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+{
+  "backend": "pytorch_cpu_bf16",
+  "status": "ok",
+  "prompt_tokens": 1060,
+  "decode_probe_tokens": 32,
+  "vision_sec": 275.4454,
+  "prefill_sec": 24.764,
+  "ttft_sec": 300.2131,
+  "prefill_tok_per_sec": 42.8,
+  "decode_tok_per_sec": 3.61,
+  "peak_rss_gb": 19.304
+}

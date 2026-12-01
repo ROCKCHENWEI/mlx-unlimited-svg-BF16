@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <circle id="data-point" r="4" fill="#ed2d30" stroke="#fff" stroke-width="1" cy="183"/>
+  </defs>
+  <g id="background">
+    <path d="M0 183H1024V841H0Z" fill="#fff"/>
+    <path d="M96 272H951V725H96Z" fill="#f8f9fb" stroke="#b9c3d0" stroke-width="1"/>
+  </g>
+  <g id="chart-grid" fill="none" stroke="#dce0e6" stroke-width="1">
+    <path d="M96 362H951M96 453H951M96 543H951M96 634H951"/>
+  </g>
+  <g id="plot-frame" fill="none" stroke="#7e91a9" stroke-width="1">
+    <path d="M96 272H951V725H96Z"/>
+  </g>
+  <g id="first-series" fill="#2b5feb" stroke="#fff" stroke-width="1">
+    <path d="M120 474H135V725H120Z"/>
+    <path d="M190 373H205V725H190Z"/>
+    <path d="M259 343H274V725H259Z"/>
+    <path d="M329 395H344V725H329Z"/>
+    <path d="M398 513H413V725H398Z"/>
+    <path d="M468 575H483V725H468Z"/>
+    <path d="M537 439H552V725H537Z"/>
+    <path d="M607 356H622V725H607Z"/>
+    <path d="M676 350H691V725H676Z"/>
+    <path d="M746 424H761V725H746Z"/>
+    <path d="M815 555H830V725H815Z"/>
+    <path d="M885 532H900V725H885Z"/>
+  </g>
+  <g id="second-series" fill="#0dbd8b" stroke="#fff" stroke-width="1">
+    <path d="M137 343H151V725H137Z"/>
+    <path d="M206 395H221V725H206Z"/>
+    <path d="M276 513H291V725H276Z"/>
+    <path d="M345 575H360V725H345Z"/>
+    <path d="M414 439H429V725H414Z"/>
+    <path d="M484 356H499V725H484Z"/>
+    <path d="M553 350H568V725H553Z"/>
+    <path d="M623 424H638V725H623Z"/>
+    <path d="M692 555H707V725H692Z"/>
+    <path d="M762 533H777V725H762Z"/>
+    <path d="M831 408H846V725H831Z"/>
+    <path d="M901 346H916V725H901Z"/>
+  </g>
+  <g id="third-series" fill="#f39c0b" stroke="#fff" stroke-width="1">
+    <path d="M153 513H168V725H153Z"/>
+    <path d="M222 575H237V725H222Z"/>
+    <path d="M292 439H307V725H292Z"/>
+    <path d="M361 356H376V725H361Z"/>
+    <path d="M431 350H446V725H431Z"/>
+    <path d="M500 424H515V725H500Z"/>
+    <path d="M570 555H585V725H570Z"/>
+    <path d="M639 532H654V725H639Z"/>
+    <path d="M709 408H724V725H709Z"/>
+    <path d="M778 346H793V725H778Z"/>
+    <path d="M848 364H863V725H848Z"/>
+    <path d="M917 456H932V725H917Z"/>
+  </g>
+  <g id="target-series" fill="none" stroke="#ed2d30" stroke-width="2" stroke-linejoin="round">
+    <path d="M143 343 212 366 282 431 352 525 421 523 491 430 560 366 630 343 699 366 769 433 838 527 907 521"/>
+  </g>
+  <g id="target-markers" font-size="11">
+    <use href="#data-point" x="143" y="160"/>
+    <use href="#data-point" x="212" y="183"/>
+    <use href="#data-point" x="282" y="248"/>
+    <use href="#data-point" x="352" y="342"/>
+    <use href="#data-point" x="421" y="340"/>
+    <use href="#data-point" x="491" y="247"/>
+    <use href="#data-point" x="560" y="183"/>
+    <use href="#data-point" x="630" y="160"/>
+    <use href="#data-point" x="699" y="183"/>
+    <use href="#data-point" x="769" y="250"/>
+    <use href="#data-point" x="838" y="344"/>
+    <use href="#data-point" x="907" y="338"/>
+  </g>
+  <g id="chart-title" fill="#141927" font-family="Arial, Helvetica, sans-serif" font-size="11">
+    <text x="523" y="230" text-anchor="middle" font-size="24" data-ocr="Quarterly Throughput &amp; Latency Metrics">Quarterly Throughput &amp; Latency Metrics</text>
+  </g>
+  <g id="percentage-labels" fill="#4b5563" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end">
+    <text x="81" y="277" data-ocr="100%">100%</text>
+    <text x="81" y="367" data-ocr="80%">80%</text>
+    <text x="81" y="458" data-ocr="60%">60%</text>
+    <text x="81" y="549" data-ocr="40%">40%</text>
+    <text x="81" y="640" data-ocr="20%">20%</text>
+    <text x="67" y="730" data-ocr="0%">0%</text>
+  </g>
+  <g id="month-labels" fill="#4b5563" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle">
+    <text x="143" y="748" data-ocr="M01">M01</text>
+    <text x="212" y="748" data-ocr="M02">M02</text>
+    <text x="282" y="748" data-ocr="M03">M03</text>
+    <text x="352" y="748" data-ocr="M04">M04</text>
+    <text x="421" y="748" data-ocr="M05">M05</text>
+    <text x="491" y="748" data-ocr="M06">M06</text>
+    <text x="560" y="748" data-ocr="M07">M07</text>
+    <text x="630" y="748" data-ocr="M08">M08</text>
+    <text x="699" y="748" data-ocr="M09">M09</text>
+    <text x="769" y="748" data-ocr="M10">M10</text>
+    <text x="838" y="748" data-ocr="M11">M11</text>
+    <text x="907" y="748" data-ocr="M12">M12</text>
+  </g>
+  <g id="legend" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#1f2937">
+    <path d="M190 774H209V794H190Z" fill="#2b5feb" stroke="#fff" stroke-width="1"/>
+    <text x="217" y="789" data-ocr="BF16 MLX">BF16 MLX</text>
+    <path d="M366 774H385V794H366Z" fill="#0dbd8b" stroke="#fff" stroke-width="1"/>
+    <text x="392" y="789" data-ocr="8-bit MLX">8-bit MLX</text>
+    <path d="M541 774H561V794H541Z" fill="#f39c0b" stroke="#fff" stroke-width="1"/>
+    <text x="568" y="789" data-ocr="4-bit MLX">4-bit MLX</text>
+    <path d="M717 774H737V794H717Z" fill="#ed2d30" stroke="#fff" stroke-width="1"/>
+    <text x="744" y="789" data-ocr="Target SLA">Target SLA</text>
+  </g>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="landscape-boundary">
+      <circle cx="512" cy="512" r="420"/>
+    </clipPath>
+  </defs>
+  <g id="background">
+    <path fill="#ffffff" d="M0 0H1024V1024H0Z"/>
+  </g>
+  <g id="night-sky">
+    <circle cx="512" cy="512" r="428" fill="#214987"/>
+  </g>
+  <g id="sun">
+    <circle cx="672" cy="320" r="104" fill="#fbbf24"/>
+  </g>
+  <g id="sky-glints" fill="#ffffff">
+    <circle cx="275" cy="251" r="14"/>
+    <circle cx="376" cy="200" r="11"/>
+    <circle cx="467" cy="285" r="12"/>
+    <circle cx="313" cy="353" r="10"/>
+  </g>
+  <g id="mountains" clip-path="url(#landscape-boundary)">
+    <g id="distant-mountain">
+      <path fill="#475566" d="M128 666 398 353 531 515 592 666Z"/>
+      <path fill="#f3f6f8" d="M333 435 398 353 464 435 398 413Z"/>
+    </g>
+    <g id="foreground-mountain">
+      <path fill="#333f50" d="M380 666 649 387 896 666Z"/>
+      <path fill="#f3f6f8" d="M592 454 649 387 707 454 649 438Z"/>
+    </g>
+    <g id="meadow">
+      <path fill="#0eb582" d="M108 666H916V932H108Z"/>
+    </g>
+    <g id="mountain-reflections" fill="#0da5e2">
+      <path d="M432 666H559L702 887 512 932 309 880Z"/>
+    </g>
+  </g>
+  <g id="circular-border">
+    <path fill="#0c1426" fill-rule="evenodd" d="M512 80A432 432 0 1 1 512 944 432 432 0 1 1 512 80ZM512 93A419 419 0 1 0 512 931 419 419 0 1 0 512 93Z"/>
+  </g>
+</svg>

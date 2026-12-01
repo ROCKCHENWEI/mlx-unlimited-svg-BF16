@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path fill="#ffffff" d="M0 0H1024V1024H0Z"/>
+  </g>
+  <g id="hexagonal-emblem">
+    <path fill="#1b3359" d="M512 127 801 297V625L512 797 223 625V297Z"/>
+  </g>
+  <g id="circular-field">
+    <path fill="#ed5b3c" d="M512 250C628 250 724 346 724 462 724 577 628 673 512 673 396 673 300 577 300 462 300 346 396 250 512 250Z"/>
+  </g>
+  <g id="triangular-cutout">
+    <path fill="#ffffff" d="M512 310 648 570H376Z"/>
+  </g>
+  <g id="central-dot">
+    <path fill="#1b3359" d="M512 443C539 443 561 465 561 492 561 518 539 540 512 540 485 540 463 518 463 492 463 465 485 443 512 443Z"/>
+  </g>
+  <g id="caption-panel">
+    <path fill="#1b3359" d="M294 827H730C745 827 758 840 758 855V893C758 908 745 920 730 920H294C279 920 268 908 268 893V855C268 840 279 827 294 827Z"/>
+  </g>
+  <g id="caption-text" font-size="20">
+    <text x="512" y="891" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="400" text-anchor="middle" data-ocr="PRISM LAB">PRISM LAB</text>
+  </g>
+</svg>

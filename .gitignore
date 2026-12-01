@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.DS_Store
+models/
+upstream_ref/
+.hf_stage/
+*.safetensors
+output.svg
+output.txt
+.ai_project.md
+.ai_memory.md

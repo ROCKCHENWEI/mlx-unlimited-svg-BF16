@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path d="M0 192H1024V832H0Z" fill="#f7f9fb"/>
+  </g>
+  <g id="title" font-size="14">
+    <text x="481" y="252" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="400" fill="#111827" data-ocr="MLX Inference Pipeline">MLX Inference Pipeline</text>
+  </g>
+  <g id="step-connectors" fill="#354052">
+    <path d="M277 471H341V463L360 473 341 484V476H277Z"/>
+    <path d="M627 471H691V463L709 473 691 484V476H627Z"/>
+  </g>
+  <g id="input-image" font-size="14">
+    <path d="M78 381H254C264 381 271 389 271 398V551C271 560 264 568 254 568H78C69 568 61 560 61 551V398C61 389 69 381 78 381Z" fill="#d9e8fb" stroke="#2d68ff" stroke-width="4"/>
+    <g id="input-labels" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#111827">
+      <text x="166" y="456" fill="#17202d" data-ocr="Input Image">Input Image</text>
+      <text x="166" y="498" fill="#374b60" data-ocr="2048 x 2048">2048 x 2048</text>
+    </g>
+  </g>
+  <g id="deepencoder" font-size="14">
+    <path d="M385 381H606C615 381 622 389 622 398V551C622 560 615 568 606 568H385C376 568 369 560 369 551V398C369 389 376 381 385 381Z" fill="#dcfce7" stroke="#13b24b" stroke-width="4"/>
+    <g id="deepencoder-labels" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#17202d">
+      <text x="490" y="456" fill="#17202d" data-ocr="DeepEncoder">DeepEncoder</text>
+      <text x="490" y="498" fill="#374b60" data-ocr="1024 Tokens">1024 Tokens</text>
+    </g>
+  </g>
+  <g id="mixture-of-experts-decoder" font-size="14">
+    <path d="M736 381H946C955 381 963 389 963 398V551C963 560 955 568 946 568H736C727 568 719 560 719 551V398C719 389 727 381 736 381Z" fill="#fff3cc" stroke="#df8000" stroke-width="4"/>
+    <g id="decoder-labels" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#17202d">
+      <text x="836" y="456" fill="#17202d" data-ocr="MoE Decoder">MoE Decoder</text>
+      <text x="836" y="498" fill="#374b60" data-ocr="64 Experts">64 Experts</text>
+    </g>
+  </g>
+  <g id="output-vector" font-size="14">
+    <path d="M254 654H770C778 654 785 661 785 669V722C785 730 778 737 770 737H254C246 737 240 730 240 722V669C240 661 246 654 254 654Z" fill="#e3e9ef" stroke="#617188" stroke-width="2"/>
+    <text x="462" y="703" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#17202d" data-ocr="Output: Valid Vector &lt;svg&gt;">Output: Valid Vector &lt;svg&gt;</text>
+  </g>
+</svg>

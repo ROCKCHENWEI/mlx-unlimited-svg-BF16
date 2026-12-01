@@ -1,0 +1,86 @@
+{
+  "bicubic_64_to_128": {
+    "max_abs_diff": 9.5367431640625e-07,
+    "mean_abs_diff": 3.8811936393207004e-08,
+    "rmse": 6.441738240098198e-08,
+    "cosine_sim": 0.9999999999999464
+  },
+  "linear_127_to_255": {
+    "max_abs_diff": 7.271766662597656e-06,
+    "mean_abs_diff": 2.7464838525452696e-08,
+    "rmse": 2.0903766609053194e-07,
+    "cosine_sim": 0.9999999999999672
+  },
+  "preprocess_bf16": {
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "rmse": 0.0,
+    "cosine_sim": 1.0
+  },
+  "tokenizer_ids_exact_match": true,
+  "num_visual_tokens": 1057,
+  "sam_output": {
+    "max_abs_diff": 0.015625,
+    "mean_abs_diff": 0.0006669736546589533,
+    "rmse": 0.0009126105576793273,
+    "cosine_sim": 0.9999417881976194
+  },
+  "clip_output": {
+    "max_abs_diff": 1.5625,
+    "mean_abs_diff": 0.010920762668204744,
+    "rmse": 0.03326552064942468,
+    "cosine_sim": 0.9955590838796616
+  },
+  "deepencoder_1057_tokens": {
+    "max_abs_diff": 0.8564453125,
+    "mean_abs_diff": 0.004970836818988973,
+    "rmse": 0.016291136149760542,
+    "cosine_sim": 0.9966792763124409
+  },
+  "lm_step0_logits_bf16": {
+    "max_abs_diff": 1.0,
+    "mean_abs_diff": 0.16594323649262493,
+    "rmse": 0.20722953221154186,
+    "cosine_sim": 0.9983639883761347,
+    "pt_top1_id": 127993,
+    "mlx_top1_id": 127993,
+    "pt_top1_token": "<svg",
+    "mlx_top1_token": "<svg",
+    "top1_match": true,
+    "top5_overlap": 3
+  },
+  "pytorch_mps_2048_status": "error: NotImplementedError: The operator 'aten::_upsample_bicubic2d_aa.out' is not currently implemented for the MPS device. If you want this op to be considered for addition please comment on https://github.com/pytorch/pytorch/issues/141287 and mention use-case, that resulted in missing op as well as commit hash 2236df1770800ffea5697b11b0bb0d910b2e59e1. As a temporary fix, you can set the environment variable `PYTORCH_ENABLE_MPS_FALLBACK=1` to use the CPU as a fallback for this op. WARNING: this will be slower than running natively on MPS.",
+  "lm_step0_logits_8-bit": {
+    "max_abs_diff": 1.25,
+    "mean_abs_diff": 0.23642026692407556,
+    "rmse": 0.294179472033622,
+    "cosine_sim": 0.9966975965137849,
+    "top1_id": 127993,
+    "top1_token": "<svg",
+    "top1_match_vs_pt": true,
+    "top1_match_vs_bf16": true,
+    "top5_overlap_vs_pt": 3
+  },
+  "lm_step0_logits_4-bit": {
+    "max_abs_diff": 10.208984375,
+    "mean_abs_diff": 1.5291675159099078,
+    "rmse": 1.9296181946986866,
+    "cosine_sim": 0.8541376120646891,
+    "top1_id": 127993,
+    "top1_token": "<svg",
+    "top1_match_vs_pt": true,
+    "top1_match_vs_bf16": true,
+    "top5_overlap_vs_pt": 2
+  },
+  "lm_step0_logits_4-bit-mixed": {
+    "max_abs_diff": 8.0234375,
+    "mean_abs_diff": 1.2286427035245417,
+    "rmse": 1.5468417582334293,
+    "cosine_sim": 0.9067411171153476,
+    "top1_id": 127993,
+    "top1_token": "<svg",
+    "top1_match_vs_pt": true,
+    "top1_match_vs_bf16": true,
+    "top5_overlap_vs_pt": 2
+  }
+}

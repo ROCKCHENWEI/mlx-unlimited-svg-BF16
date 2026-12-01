@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path d="M0 192H1024V832H0Z" fill="#f8f9fb"/>
+  </g>
+  <g id="title" font-size="14">
+    <text x="491" y="252" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="400" fill="#111827" data-ocr="MLX Inference Pipeline">MLX Inference Pipeline</text>
+  </g>
+  <g id="input-image" font-size="14">
+    <path d="M78 382H255C264 382 272 390 272 399V550C272 559 264 566 255 566H78C69 566 61 559 61 550V399C61 390 69 382 78 382Z" fill="#dbeafe" stroke="#1c58e7" stroke-width="4"/>
+    <g id="input-labels" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="middle" fill="#17202d">
+      <text x="166" y="456" data-ocr="Input Image">Input Image</text>
+      <text x="166" y="498" data-ocr="2048 x 2048">2048 x 2048</text>
+    </g>
+  </g>
+  <g id="processing-arrows" fill="#334155">
+    <path d="M277 472H341V464L360 474 341 485V477H277Z"/>
+    <path d="M627 472H691V464L709 474 691 485V477H627Z"/>
+  </g>
+  <g id="deepencoder" font-size="14">
+    <path d="M386 382H605C614 382 622 390 622 399V550C622 559 614 566 605 566H386C377 566 369 559 369 550V399C369 390 377 382 386 382Z" fill="#dcfce7" stroke="#0ba34d" stroke-width="4"/>
+    <g id="deepencoder-labels" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="middle" fill="#17202d">
+      <text x="495" y="456" data-ocr="DeepEncoder">DeepEncoder</text>
+      <text x="495" y="498" data-ocr="1024 Tokens">1024 Tokens</text>
+    </g>
+  </g>
+  <g id="mixture-of-experts-decoder" font-size="14">
+    <path d="M736 382H946C955 382 963 390 963 399V550C963 559 955 566 946 566H736C727 566 719 559 719 550V399C719 390 727 382 736 382Z" fill="#fff3c7" stroke="#df7c00" stroke-width="4"/>
+    <g id="decoder-labels" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="middle" fill="#17202d">
+      <text x="836" y="456" data-ocr="MoE Decoder">MoE Decoder</text>
+      <text x="836" y="498" data-ocr="64 Experts">64 Experts</text>
+    </g>
+  </g>
+  <g id="valid-vector-output" font-size="14">
+    <path d="M253 654H771C779 654 785 660 785 668V723C785 731 779 737 771 737H253C246 737 240 731 240 723V668C240 660 246 654 253 654Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+    <text x="462" y="703" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" textLength="247" lengthAdjust="spacingAndGlyphs" fill="#17202d" data-ocr="Output: Valid Vector &lt;svg&gt;">Output: Valid Vector &lt;svg&gt;</text>
+  </g>
+</svg>

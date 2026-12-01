@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="round-frame">
+      <circle cx="512" cy="512" r="425"/>
+    </clipPath>
+  </defs>
+  <g id="background">
+    <path fill="#ffffff" d="M0 0H1024V1024H0Z"/>
+  </g>
+  <g id="night-sky">
+    <circle cx="512" cy="512" r="425" fill="#214987"/>
+  </g>
+  <g id="sun">
+    <circle cx="672" cy="323" r="106" fill="#fcc21f"/>
+  </g>
+  <g id="sky-stars" fill="#ffffff">
+    <circle cx="377" cy="198" r="11"/>
+    <circle cx="273" cy="252" r="14"/>
+    <circle cx="467" cy="287" r="12"/>
+    <circle cx="313" cy="356" r="9"/>
+  </g>
+  <g id="mountains" clip-path="url(#round-frame)">
+    <g id="distant-mountain">
+      <path fill="#495966" d="M141 664 399 355 532 515 600 664Z"/>
+    </g>
+    <g id="central-mountain-peak">
+      <path fill="#333f4e" d="M392 664 649 389 896 664Z"/>
+    </g>
+    <g id="snowcaps" fill="#f2f6f7">
+      <path d="M333 437 399 355 464 437 399 415Z"/>
+      <path d="M590 455 649 389 708 456 649 440Z"/>
+    </g>
+    <g id="grassy-foothills">
+      <path fill="#0fb783" d="M121 664H903L1024 1024H0Z"/>
+    </g>
+    <g id="foreground-mountain">
+      <path fill="#00a4e5" d="M432 664H559L703 892 512 1024 308 883Z"/>
+    </g>
+  </g>
+  <g id="circular-frame">
+    <path fill="#0c1426" fill-rule="evenodd" d="M512 79A433 433 0 1 1 512 945 433 433 0 1 1 512 79ZM512 93A419 419 0 1 0 512 931 419 419 0 1 0 512 93Z"/>
+  </g>
+</svg>
