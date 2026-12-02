@@ -1,4 +1,8 @@
-"""Pure PIL/NumPy/MLX preprocessing, tokenization, and SVG validation."""
+"""[INPUT] Pillow 图像、分词器或解码原文。
+[OUTPUT] 生成像素、图像占位或完整 SVG 根元素。
+[POS] 连接文件输入、模型编码与 XML 验收。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 
 from __future__ import annotations
 
@@ -124,10 +128,26 @@ def strip_stop_str(text: str) -> str:
 
 def extract_svg(raw_text: str, validate_xml: bool = True) -> str:
     """Extract the <svg ...>...</svg> block and validate well-formed XML."""
-    match = re.search(r"<svg\b.*?</svg>", raw_text, re.DOTALL)
-    if match is None:
-        raise ValueError("Incomplete SVG: no <svg>...</svg> block found in output.")
-    svg = match.group()
-    if validate_xml:
-        ElementTree.fromstring(svg)
-    return svg
+    begin = re.search(r"<(?:[A-Za-z_][\w.-]*:)?svg(?=[\s/>])", raw_text)
+    if begin is None:
+        raise ValueError("缺少 SVG 根元素")
+    source = raw_text[begin.start():]
+    parser = ElementTree.XMLPullParser(events=("start", "end"))
+    root = None
+    cursor = 0
+    for boundary in re.finditer(r"/>|</(?:[A-Za-z_][\w.-]*:)?svg\s*>", source):
+        end = boundary.end()
+        parser.feed(source[cursor:end])
+        parser.flush()
+        cursor = end
+        for event, node in parser.read_events():
+            if root is None and event == "start":
+                root = node
+                if root.tag not in ("svg", "{http://www.w3.org/2000/svg}svg"):
+                    raise ValueError("无效的 SVG 根命名空间")
+            if event == "end" and node is root:
+                parser.close()
+                return source[:end]
+    parser.feed(source[cursor:])
+    parser.close()
+    raise ValueError("SVG 根元素未闭合")

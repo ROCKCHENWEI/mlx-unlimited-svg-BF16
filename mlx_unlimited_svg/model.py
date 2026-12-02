@@ -1,4 +1,8 @@
-"""Pure Apple Silicon MLX Unlimited-SVG model, loader, quantization, and streaming generator."""
+"""[INPUT] 验证后的权重、架构、分词器与图片。
+[OUTPUT] 加载模型，生成原文、SVG 和统计。
+[POS] 串联图像编码、提示预填充与解码。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 
 from __future__ import annotations
 
@@ -7,16 +11,16 @@ import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple, Union
+from typing import Callable, Dict, List, Optional, Tuple, Union
 
 import mlx.core as mx
 import mlx.nn as nn
 import numpy as np
-from huggingface_hub import snapshot_download
 from PIL import Image
-from safetensors import safe_open
 from tokenizers import Tokenizer
+from tokenizers.decoders import DecodeStream
 
+from .checkpoint import DEFAULT_DIR, REVISION, RUNTIME_VERSION, verify_source
 from .config import UnlimitedSVGConfig
 from .language import DeepseekV2LanguageModel, KVCache, SwitchLinear
 from .preprocess import (
@@ -25,7 +29,6 @@ from .preprocess import (
     image_to_mlx,
     load_tokenizer,
     prepare_image,
-    strip_stop_str,
     tokenize_multimodal_prompt,
 )
 from .vision import CLIPVisionModel, MlpProjector, SAMViTEncoder
@@ -148,6 +151,8 @@ class UnlimitedSVGMLX(nn.Module):
 class GenerationStats:
     prompt_tokens: int
     visual_tokens: int
+    visual_placeholders: int
+    vision_applied: bool
     generated_tokens: int
     vision_sec: float
     prefill_sec: float
@@ -158,6 +163,14 @@ class GenerationStats:
     decode_tok_per_sec: float
     peak_mlx_bytes: int
     quantization: str
+    stop_reason: str
+    max_new_tokens: int
+    effective_max_new_tokens: int
+    context_limit: int
+    weight_sha256: str
+    model_revision: str
+    runtime_version: str
+    mlx_version: str
 
 
 @dataclass
@@ -166,6 +179,7 @@ class GenerationResult:
     svg: Optional[str]
     xml_valid: bool
     stats: GenerationStats
+    validation_error: str | None = None
 
 
 def sanitize_weights(weights: Dict[str, mx.array], cfg: UnlimitedSVGConfig) -> Dict[str, mx.array]:
@@ -256,7 +270,7 @@ def resolve_model_dir(model_id_or_path: str | Path) -> Path:
     path = Path(model_id_or_path)
     if path.exists():
         return path
-    return Path(snapshot_download(str(model_id_or_path)))
+    raise FileNotFoundError(f"本地模型目录不存在: {path}")
 
 
 def _load_safetensors_dir(model_dir: Path) -> Dict[str, mx.array]:
@@ -272,7 +286,7 @@ def _load_safetensors_dir(model_dir: Path) -> Dict[str, mx.array]:
 
 
 def load_model(
-    model_id_or_path: str | Path = "baidu/Unlimited-SVG",
+    model_id_or_path: str | Path = DEFAULT_DIR,
     quant: str = "bf16",
     group_size: int = 64,
     quantize_vision: bool = False,
@@ -281,6 +295,10 @@ def load_model(
     """Load Unlimited-SVG in pure MLX (`bf16`, `8-bit`, `4-bit`, or `4-bit-mixed`)."""
     model_dir = resolve_model_dir(model_id_or_path)
     cfg = UnlimitedSVGConfig.from_pretrained(model_dir)
+    norm_quant = quant.lower().replace("-", "").replace("_", "")
+    if cfg.quantization is not None and norm_quant == "bf16":
+        raise ValueError("BF16 运行必须加载原始精度权重")
+    source_sha = verify_source(model_dir) if norm_quant == "bf16" else ""
     tokenizer = load_tokenizer(model_dir)
     model = UnlimitedSVGMLX(cfg)
 
@@ -338,6 +356,12 @@ def load_model(
         elif norm_quant != "bf16":
             raise ValueError(f"Unknown quant option: {quant!r}. Use 'bf16', '8-bit', '4-bit', or '4-bit-mixed'.")
 
+    model.actual_precision = (
+        ("4-bit-mixed" if q_mixed else f"{q_bits}-bit") if cfg.quantization is not None
+        else {"8bit": "8-bit", "8": "8-bit", "4bit": "4-bit", "4": "4-bit",
+              "mixed4bit": "4-bit-mixed", "4bitmixed": "4-bit-mixed"}.get(norm_quant, norm_quant)
+    )
+    model.weight_sha256 = source_sha
     mx.eval(model.parameters())
     return model, tokenizer, cfg, model_dir
 
@@ -418,6 +442,15 @@ def _sample_next_token(
     return mx.random.categorical(scaled)
 
 
+def decode_budget(prompt_tokens: int, requested: int, context: int) -> tuple[int, str]:
+    if not 1 <= requested <= 30000:
+        raise ValueError("max_new_tokens 必须在 1 到 30000 之间")
+    remaining = context - prompt_tokens
+    if remaining <= 0:
+        raise ValueError("输入已占满上下文")
+    return (remaining, "context_limit") if remaining < requested else (requested, "max_new_tokens")
+
+
 def generate_svg(
     model: UnlimitedSVGMLX,
     tokenizer: Tokenizer,
@@ -426,12 +459,17 @@ def generate_svg(
     max_new_tokens: int = 30000,
     temperature: float = 0.0,
     top_p: float = 1.0,
-    quant_label: str = "bf16",
+    quant_label: str | None = None,
     on_token: Optional[Callable[[str], None]] = None,
     stop_on_svg_end: bool = False,
+    cancel_requested: Optional[Callable[[], bool]] = None,
 ) -> GenerationResult:
     """End-to-end pure MLX image-to-SVG generation with exact timing and memory stats."""
     cfg = model.cfg
+    if quant_label is not None and quant_label != model.actual_precision:
+        raise ValueError(f"请求的精度 {quant_label} 与模型精度 {model.actual_precision} 不同")
+    if not np.isfinite(temperature) or temperature < 0 or not 0 < top_p <= 1:
+        raise ValueError("无效的采样参数")
     mx.reset_peak_memory()
 
     pil_padded = prepare_image(image, size=cfg.image_size)
@@ -446,16 +484,26 @@ def generate_svg(
         bos_token_id=cfg.language.bos_token_id,
         image_token_id=cfg.image_token_id,
     )
+    if n_vis == 0:
+        raise ValueError("图片提示词必须含一个 <image>")
+    effective_limit, stop_reason = decode_budget(
+        len(prompt_ids), max_new_tokens, cfg.language.max_position_embeddings
+    )
     input_ids_arr = mx.array([prompt_ids], dtype=mx.int32)
     mask_np = np.asarray(mask_list, dtype=bool)
 
     t0 = time.perf_counter()
-    visual_tokens = model.encode_image(pixel_values)
-    mx.eval(visual_tokens)
+    # 百度用 BCHW 全图 BF16 求和决定是否替换图像占位。
+    image_sum = mx.sum(pixel_values.transpose(0, 3, 1, 2).astype(mx.float32)).astype(mx.bfloat16)
+    vision_applied = image_sum.item() != 0
+    if vision_applied:
+        visual_tokens = model.encode_image(pixel_values)
+        mx.eval(visual_tokens)
+        inputs_embeds = model.model.build_inputs_embeds(input_ids_arr, mask_np, visual_tokens)
+    else:
+        inputs_embeds = model.model.embed_tokens(input_ids_arr)
     t_vision = time.perf_counter()
     mx.clear_cache()
-
-    inputs_embeds = model.model.build_inputs_embeds(input_ids_arr, mask_np, visual_tokens)
     cache = model.make_cache()
 
     t_prefill_start = time.perf_counter()
@@ -467,38 +515,47 @@ def generate_svg(
 
     eos_ids = {cfg.language.eos_token_id}
     generated_ids: List[int] = []
+    stream = DecodeStream(skip_special_tokens=False) if on_token is not None else None
+    emitted = 0
 
     def _decode_step(tok: mx.array) -> mx.array:
         step_logits = model(input_ids=tok[:, None], cache=cache)[:, -1, :]
         return _sample_next_token(step_logits, temperature=temperature, top_p=top_p)
 
     t_decode_start = time.perf_counter()
-    if max_new_tokens > 0:
-        cur_tok = next_tok
-        steps_done = 0
-        while steps_done < max_new_tokens:
-            if steps_done + 1 < max_new_tokens:
+    cur_tok = next_tok
+    try:
+        for step in range(effective_limit):
+            if cancel_requested is not None and cancel_requested():
+                stop_reason = "cancelled"
+                break
+            nxt_tok = None
+            if step + 1 < effective_limit:
                 nxt_tok = _decode_step(cur_tok)
                 mx.async_eval(nxt_tok)
-            else:
-                nxt_tok = None
-
             tok_id = int(cur_tok.item())
             if tok_id in eos_ids:
+                stop_reason = "eos"
                 break
             generated_ids.append(tok_id)
-            if on_token is not None:
-                on_token(tokenizer.decode([tok_id], skip_special_tokens=False))
-            steps_done += 1
-
-            if stop_on_svg_end and len(generated_ids) >= 4:
-                tail = tokenizer.decode(generated_ids[-6:], skip_special_tokens=False)
-                if "</svg>" in tail:
-                    break
-
-            if nxt_tok is None:
-                break
+            if stream is not None and on_token is not None:
+                chunk = stream.step(tokenizer, tok_id)
+                if chunk:
+                    on_token(chunk)
+                    emitted += len(chunk)
+            if stop_on_svg_end:
+                tail = tokenizer.decode(generated_ids[-8:], skip_special_tokens=False)
+                if "</svg>" in tail or "/>" in tail:
+                    try:
+                        extract_svg(tokenizer.decode(generated_ids, skip_special_tokens=False))
+                    except (ValueError, SyntaxError):
+                        pass
+                    else:
+                        stop_reason = "svg_end"
+                        break
             cur_tok = nxt_tok
+    except KeyboardInterrupt:
+        stop_reason = "cancelled"
 
     t_end = time.perf_counter()
     mx.synchronize()
@@ -510,18 +567,27 @@ def generate_svg(
     decode_sec = max(1e-9, t_end - t_decode_start)
     total_sec = t_end - t0
 
-    raw_text = strip_stop_str(tokenizer.decode(generated_ids, skip_special_tokens=False))
+    raw_text = tokenizer.decode(generated_ids, skip_special_tokens=False)
+    if on_token is not None and emitted < len(raw_text):
+        on_token(raw_text[emitted:])
     svg_str: Optional[str] = None
     xml_valid = False
+    validation_error = None
     try:
         svg_str = extract_svg(raw_text, validate_xml=True)
         xml_valid = True
-    except Exception:
+    except (ValueError, SyntaxError) as exc:
+        validation_error = str(exc)
+    if stop_reason not in ("eos", "svg_end"):
+        validation_error = validation_error or "解码提前停止"
+        svg_str = None
         xml_valid = False
 
     stats = GenerationStats(
         prompt_tokens=len(prompt_ids),
-        visual_tokens=n_vis,
+        visual_tokens=n_vis if vision_applied else 0,
+        visual_placeholders=n_vis,
+        vision_applied=vision_applied,
         generated_tokens=len(generated_ids),
         vision_sec=vision_sec,
         prefill_sec=prefill_sec,
@@ -531,6 +597,15 @@ def generate_svg(
         prefill_tok_per_sec=len(prompt_ids) / max(prefill_sec, 1e-9),
         decode_tok_per_sec=decode_tokens / decode_sec if decode_tokens > 0 else 0.0,
         peak_mlx_bytes=int(mx.get_peak_memory()),
-        quantization=quant_label,
+        quantization=model.actual_precision,
+        stop_reason=stop_reason,
+        max_new_tokens=max_new_tokens,
+        effective_max_new_tokens=effective_limit,
+        context_limit=cfg.language.max_position_embeddings,
+        weight_sha256=model.weight_sha256,
+        model_revision=REVISION if model.weight_sha256 else "",
+        runtime_version=RUNTIME_VERSION,
+        mlx_version=mx.__version__,
     )
-    return GenerationResult(raw_text=raw_text, svg=svg_str, xml_valid=xml_valid, stats=stats)
+    return GenerationResult(raw_text=raw_text, svg=svg_str, xml_valid=xml_valid, stats=stats,
+                            validation_error=validation_error)

@@ -1,4 +1,8 @@
-"""Pytest suite for pure MLX Unlimited-SVG."""
+"""[INPUT] 上游模型与合成数据。
+[OUTPUT] 检验预处理、注意力、缓存及量化。
+[POS] 保存移植来源的回归基线。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 
 from __future__ import annotations
 

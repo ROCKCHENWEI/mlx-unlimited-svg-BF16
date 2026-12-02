@@ -1,4 +1,8 @@
-"""Pure Apple Silicon MLX implementation of DeepseekV2 language model (MHA + 64-expert MoE + KV cache)."""
+"""[INPUT] 语言配置与 MLX 的矩阵运算。
+[OUTPUT] 提供缓存、注意力、路由和语言层。
+[POS] 接收含视觉嵌入的提示并生成隐藏状态。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 
 from __future__ import annotations
 

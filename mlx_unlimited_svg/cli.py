@@ -1,122 +1,108 @@
-"""CLI entrypoint for pure MLX Unlimited-SVG inference and quantization export."""
-
+"""[INPUT] 本地官方模型、图片、解码参数与输出路径。
+[OUTPUT] 原始文本、运行统计及验证后的 SVG。
+[POS] 本地 BF16 命令行入口，成品最后提交。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
+import hashlib
+import io
 import json
-import sys
+import os
 from pathlib import Path
+import signal
+import sys
+from tempfile import NamedTemporaryFile
+import time
 
-from .model import generate_svg, load_model, quantize_and_save
+from PIL import Image
+
+from .checkpoint import DEFAULT_DIR, UPSTREAM_COMMIT
+from .model import generate_svg, load_model
 from .preprocess import DEFAULT_PROMPT
 
 
+def publish(path: Path, text: str) -> None:
+    """在同一目录写完并同步，再用硬链接原子创建最终名称。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        staged = Path(tmp.name)
+        try:
+            tmp.write(text.encode("utf-8"))
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            os.link(staged, path)
+        finally:
+            staged.unlink(missing_ok=True)
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Unlimited-SVG pure Apple Silicon MLX inference CLI")
-    parser.add_argument("--image", type=str, help="Input image path")
-    parser.add_argument("--model", type=str, default="baidu/Unlimited-SVG", help="HF model id or local directory")
-    parser.add_argument("--prompt", type=str, default=DEFAULT_PROMPT, help="Prompt string")
-    parser.add_argument(
-        "--quant",
-        type=str,
-        default="bf16",
-        choices=["bf16", "8bit", "8-bit", "4bit", "4-bit", "4bit-mixed", "4-bit-mixed"],
-    )
-    parser.add_argument("--group-size", type=int, default=64, help="MLX quantization group size")
-    parser.add_argument("--quantize-vision", action="store_true", help="Also quantize vision tower linear layers")
-    parser.add_argument(
-        "--quantize-embeddings",
-        action=argparse.BooleanOptionalAction,
-        default=None,
-        help="Override whether embed_tokens/lm_head are quantized (defaults: True for 8-bit, False for 4-bit)",
-    )
-    parser.add_argument("--max-tokens", type=int, default=30000, help="Maximum generated tokens")
-    parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature (0 = greedy)")
-    parser.add_argument("--top-p", type=float, default=1.0, help="Nucleus sampling top-p")
-    parser.add_argument("--output-svg", type=str, default="output.svg", help="Output SVG file path")
-    parser.add_argument("--output-txt", type=str, default="output.txt", help="Raw text output path")
-    parser.add_argument("--stream", action="store_true", help="Stream generated tokens to stdout")
-    parser.add_argument("--save-quantized", type=str, default=None, help="Optional directory to export quantized model")
-    parser.add_argument("--stats-json", type=str, default=None, help="Optional JSON path to save benchmark stats")
+    parser = argparse.ArgumentParser(description="Unlimited-SVG 官方 BF16 本地 MLX 推理")
+    parser.add_argument("--model", type=Path, default=DEFAULT_DIR)
+    parser.add_argument("--image", type=Path, required=True)
+    parser.add_argument("--quant", choices=["bf16"], default="bf16")
+    parser.add_argument("--prompt", default=DEFAULT_PROMPT)
+    parser.add_argument("--temperature", type=float, default=0)
+    parser.add_argument("--top-p", type=float, default=1.0)
+    parser.add_argument("--max-tokens", "--max-new-tokens", type=int, default=30000)
+    parser.add_argument("--output-svg", type=Path, default=Path("output.svg"))
+    parser.add_argument("--output-txt", type=Path, default=Path("output.txt"))
+    parser.add_argument("--stats-json", type=Path, default=Path("stats.json"))
+    parser.add_argument("--stream", action="store_true")
     args = parser.parse_args(argv)
+    outputs = [p.resolve() for p in (args.output_svg, args.output_txt, args.stats_json)]
+    if len(set(outputs)) != len(outputs) or any(p.exists() for p in outputs):
+        parser.error("三个输出路径必须独立且尚未使用")
+    cancelled = False
 
-    if args.save_quantized:
-        norm = args.quant.lower().replace("-", "").replace("_", "")
-        if norm not in ("4bit", "8bit", "4bitmixed"):
-            print("Error: --save-quantized requires --quant 4-bit, 8-bit, or 4-bit-mixed", file=sys.stderr)
-            return 2
-        bits = 8 if norm == "8bit" else 4
-        out_dir = quantize_and_save(
-            args.model,
-            args.save_quantized,
-            bits=bits,
-            group_size=args.group_size,
-            quantize_vision=args.quantize_vision,
-            quantize_embeddings=args.quantize_embeddings,
-            mixed_4bit=(norm == "4bitmixed"),
+    def cancel(signum, frame):
+        nonlocal cancelled
+        cancelled = True
+
+    old_int = signal.signal(signal.SIGINT, cancel)
+    old_term = signal.signal(signal.SIGTERM, cancel)
+    try:
+        # 模型身份从实际加载结果取得。输入摘要和原始文本便于离线复核。
+        image_bytes = args.image.read_bytes()
+        image_digest = hashlib.sha256(image_bytes).hexdigest()
+        with Image.open(io.BytesIO(image_bytes)) as image:
+            image.load()
+            input_image = image.copy()
+        load_start = time.perf_counter()
+        model, tokenizer, _, _ = load_model(args.model, quant=args.quant)
+        load_seconds = time.perf_counter() - load_start
+        result = generate_svg(
+            model, tokenizer, input_image, prompt=args.prompt, temperature=args.temperature,
+            top_p=args.top_p, max_new_tokens=args.max_tokens, cancel_requested=lambda: cancelled,
+            on_token=(lambda t: print(t, end="", flush=True, file=sys.stderr)) if args.stream else None,
         )
-        print(f"Saved quantized {args.quant} MLX model to {out_dir}")
-        if not args.image:
+        stats = asdict(result.stats)
+        stats.update({"load_seconds": load_seconds, "input_sha256": image_digest,
+                      "input_path": str(args.image.resolve()), "prompt": args.prompt,
+                      "temperature": args.temperature, "top_p": args.top_p, "xml_valid": result.xml_valid,
+                      "validation_error": result.validation_error,
+                      "upstream_runtime_commit": UPSTREAM_COMMIT,
+                      "peak_mlx_gib": result.stats.peak_mlx_bytes / 2**30,
+                      "raw_sha256": hashlib.sha256(result.raw_text.encode()).hexdigest()})
+        if cancelled:
+            stats.update(stop_reason="cancelled", xml_valid=False)
+        # 先保留原文和证据。没有通过 XML 验证的运行不发布成品。
+        publish(outputs[1], result.raw_text)
+        publish(outputs[2], json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+        if result.svg is not None and stats["xml_valid"] and not cancelled:
+            publish(outputs[0], result.svg)
+            print(json.dumps(stats, ensure_ascii=False))
             return 0
-
-    if not args.image:
-        parser.error("--image is required unless only --save-quantized is requested.")
-
-    model, tokenizer, _, _ = load_model(
-        args.model,
-        quant=args.quant,
-        group_size=args.group_size,
-        quantize_vision=args.quantize_vision,
-        quantize_embeddings=args.quantize_embeddings,
-    )
-
-    on_token = (lambda tok: print(tok, end="", flush=True)) if args.stream else None
-    result = generate_svg(
-        model=model,
-        tokenizer=tokenizer,
-        image=args.image,
-        prompt=args.prompt,
-        max_new_tokens=args.max_tokens,
-        temperature=args.temperature,
-        top_p=args.top_p,
-        quant_label=args.quant,
-        on_token=on_token,
-    )
-    if args.stream:
-        print()
-
-    Path(args.output_txt).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output_txt).write_text(result.raw_text, encoding="utf-8")
-
-    if result.svg is not None:
-        Path(args.output_svg).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.output_svg).write_text(result.svg, encoding="utf-8")
-
-    s = result.stats
-    summary = {
-        "quantization": s.quantization,
-        "prompt_tokens": s.prompt_tokens,
-        "visual_tokens": s.visual_tokens,
-        "generated_tokens": s.generated_tokens,
-        "vision_sec": round(s.vision_sec, 4),
-        "prefill_sec": round(s.prefill_sec, 4),
-        "ttft_sec": round(s.ttft_sec, 4),
-        "decode_sec": round(s.decode_sec, 4),
-        "total_sec": round(s.total_sec, 4),
-        "prefill_tok_per_sec": round(s.prefill_tok_per_sec, 2),
-        "decode_tok_per_sec": round(s.decode_tok_per_sec, 2),
-        "peak_mlx_gb": round(s.peak_mlx_bytes / (1024 ** 3), 3),
-        "xml_valid": result.xml_valid,
-    }
-    print(json.dumps(summary, indent=2))
-    if args.stats_json:
-        Path(args.stats_json).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.stats_json).write_text(json.dumps(summary, indent=2), encoding="utf-8")
-
-    if not result.xml_valid:
-        print(f"Warning: incomplete or invalid SVG. Raw output saved to {args.output_txt}", file=sys.stderr)
-        return 1
-    return 0
+        print(f"未发布 SVG，停止原因 {stats['stop_reason']}", file=sys.stderr)
+        return 130 if cancelled or stats["stop_reason"] == "cancelled" else 1
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    finally:
+        signal.signal(signal.SIGINT, old_int)
+        signal.signal(signal.SIGTERM, old_term)
 
 
 if __name__ == "__main__":

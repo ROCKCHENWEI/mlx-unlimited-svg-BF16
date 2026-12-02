@@ -1,62 +1,36 @@
-# Unlimited-SVG Apple Silicon MLX Benchmark & Parity Report
+# M5 Max BF16 benchmark
 
-- **Hardware**: Apple M3 Max, 128 GB Unified Memory, macOS (`mlx==0.32.5`, `torch==2.6.0`, `transformers==4.46.3`)
-- **Model**: `baidu/Unlimited-SVG` (`6.67 GB` BF16 safetensors; `2.7 GB` compact MLX 4-bit checkpoint)
-- **GPU Contention Disclosure**: Parallel background jobs (`mlx-gigaam` and `omlx` merge scripts) ran on the shared workstation during portions of the session; the final 5-image x 4-precision MLX benchmark suite (`benchmark_summary.json`) ran after `mlx-gigaam` and `merge_unbound` exited, while an idle background `retime.py` (`0.0%` CPU) remained resident. A separate isolated `4-bit` cold-load probe ran after export.
+Apple M5 Max (40-core GPU, 128 GiB unified memory), macOS 27.2.1, Python 3.12.12 and MLX 0.32.5. Original Baidu BF16 weights, 2048² global view, greedy decoding. One newly loaded process and three warm runs per fixture with networking denied. Warm figures are medians. OS disk cache was retained. The allocator high-water mark was 12.47 GiB.
 
----
+| Input | New tokens | Cold load (s) | Warm generation (s) | Warm decode (token/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Transparent logo | 411 | 2.75 | 2.10 | 290.1 |
+| Chinese bar chart | 386 | 2.90 | 2.02 | 304.1 |
+| Street scene | 16,444 | 3.07 | 69.62 | 239.6 |
+| EXIF portrait | 217 | 2.82 | 1.33 | 313.4 |
+| Flat illustration | 504 | 2.75 | 2.36 | 292.4 |
 
-## 1. PyTorch vs Pure MLX Numerical Parity
+All 20 outputs reached EOS and passed XML validation. Outputs for each fixture matched byte-for-byte across those four runs. The [measurement records](acceptance/m5-benchmark.json) include prefill, time to first token and raw input hashes. The [CPU comparison](parity/report.md) uses a common prefix of 10,032 tokens, with 94.68% top-1 agreement across the 10,033 prediction positions. These figures describe this M5 system and the listed fixtures.
 
-Reference: PyTorch CPU `bfloat16` (`attn_implementation="eager"`) on `test_images/01_geometric_logo.png` (`2048×2048`, `1057` visual tokens, `1060` prompt tokens).
+## Reproduce
 
-| Component / Stage | Precision | Max Abs Diff | Mean Abs Diff | Cosine Sim | Top-1 Token (`127993` = `<svg`) |
-|---|---|---:|---:|---:|---|
-| Bicubic `64→128` (`antialias=True`) | FP32 | `9.54e-7` | `3.88e-8` | `0.99999999999995` | — |
-| Linear 1D `127→255` | FP32 | `7.27e-6` | `2.75e-8` | `0.99999999999997` | — |
-| Image preprocess (`2048×2048`) | BF16 | `0.0` | `0.0` | `1.0` | — |
-| `SAM ViT-B` output | FP32 (diag) | `7.41e-6` | `1.44e-7` | `0.999999999997` | — |
-| `SAM ViT-B` output | BF16 | `0.015625` | `0.000667` | `0.999942` | — |
-| `CLIP ViT-L` output | FP32 (diag) | `0.001829` | `2.83e-6` | `0.9999999991` | — |
-| `CLIP ViT-L` output | BF16 | `1.5625` | `0.010921` | `0.995559` | — |
-| `DeepEncoder` (`1057` tokens) | BF16 | `0.8564` | `0.004971` | `0.996679` | — |
-| Step-0 LM logits (`129,280` vocab) | `bf16` | `1.000` | `0.1659` | `0.998364` | Match (`<svg`, `3/5` top-5) |
-| Step-0 LM logits (`129,280` vocab) | `8-bit` | `1.250` | `0.2364` | `0.996698` | Match (`<svg`, `3/5` top-5) |
-| Step-0 LM logits (`129,280` vocab) | `4-bit-mixed` | `8.023` | `1.2286` | `0.906741` | Match (`<svg`, `2/5` top-5) |
-| Step-0 LM logits (`129,280` vocab) | `4-bit` (`qe=False`) | `10.209` | `1.5292` | `0.854138` | Match (`<svg`, `2/5` top-5) |
+Download the pinned model from the [quick start](README.md#quick-start). The first and fifth fixtures come from the original MLX test suite. The street photo and its teacher SVG are official gallery assets with source rights governed by that gallery. Download them locally to run that fixture.
 
-- **PyTorch MPS status on `2048×2048`**: Native MPS fails with `NotImplementedError: The operator 'aten::_upsample_bicubic2d_aa.out' is not currently implemented for the MPS device.`
+```sh
+ASSET=https://unlimited-svg.github.io/case-gallery/assets/28b862fa92e58333cd00b64a
+curl -fL "$ASSET.jpg" -o acceptance/inputs/03-city.jpg
+curl -fL "$ASSET.svg" -o acceptance/inputs/official-city.svg
+shasum -a 256 acceptance/inputs/03-city.jpg acceptance/inputs/official-city.svg
+```
 
----
+Expected SHA-256 values are `e71602464913e68ae61de0d42463e59beb4acd27abd644c0f0ec1df7d5888171` (JPG) and `b78098370a34099d99f7687ca70e8148e8744fc7cf209928e47838a0d09879a7` (SVG).
 
-## 2. M3 Max Performance & Memory Summary
+```sh
+OUT=$(mktemp -d "${TMPDIR:-/tmp}/unlimited-svg-bench.XXXXXX")
+for IMG in acceptance/inputs/[0-9]*; do
+  /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' \
+    .venv/bin/python acceptance/bench.py --output "$OUT" "$IMG" || break
+done
+```
 
-### Aggregate Across 5 Diverse Test Images (`01` Logo, `02` Diagram, `03` Badge, `04` Dense Chart, `05` Dashboard)
-
-| Mode / Backend | Valid XML | Vision (s) | Prefill (tok/s) | TTFT (s) | Decode (tok/s) | Peak MLX (GB) | Peak RSS (GB) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Pure MLX `bf16`** | `5 / 5` | `1.87 – 2.08` (avg `1.99`) | `1,891 – 2,642` (avg `2,353`) | `2.29 – 2.62` | `119.3 – 132.6` (avg `126.9`) | `12.465` | `3.669` |
-| **Pure MLX `8-bit`** | `5 / 5` | `1.56 – 1.70` (avg `1.64`) | `2,226 – 2,695` (avg `2,477`) | `1.98 – 2.18` | **`172.3 – 237.3` (avg `202.5`)** | `9.905` | `3.639` |
-| **Pure MLX `4-bit-mixed`** | `5 / 5` | `1.56 – 1.81` (avg `1.72`) | `2,186 – 2,355` (avg `2,276`) | `2.07 – 2.31` | `179.2 – 212.4` (avg `194.1`) | **`8.777`** | `3.634` |
-| **Pure MLX `4-bit`** (`qe=False`) | `5 / 5` | `1.70 – 1.83` (avg `1.74`) | `2,232 – 2,395` (avg `2,318`) | `2.16 – 2.31` | `175.3 – 191.2` (avg `181.2`) | `8.982` | **`3.606`** |
-| **PyTorch CPU `bf16`** (`01` 32-tok probe) | — | `275.45` | `42.8` | `300.21` | `3.61` | — | `19.304` |
-| **PyTorch MPS `bf16`** | Fail | — | — | — | — | — | — |
-
-### Sustained Multi-Thousand-Token Runs (`04_dense_chart` ~1.6–1.7k tok, `05_system_dashboard` ~2.1–2.3k tok)
-
-| Image | Mode | Gen Tokens | Vision (s) | Prefill (tok/s) | TTFT (s) | Decode (tok/s) | Total (s) | XML Valid |
-|---|---|---:|---:|---:|---:|---:|---:|---|
-| `04_dense_chart.png` | `bf16` | `1,712` | `1.934` | `2,244.5` | `2.417` | `132.56` | `15.32` | `true` |
-| `04_dense_chart.png` | `8-bit` | `1,712` | `1.626` | `2,638.1` | `2.051` | **`187.72`** | `11.17` | `true` |
-| `04_dense_chart.png` | `4-bit-mixed` | `1,569` | `1.690` | `2,228.4` | `2.190` | `182.63` | `10.78` | `true` |
-| `04_dense_chart.png` | `4-bit` (`qe=False`) | `1,653` | `1.698` | `2,395.0` | `2.165` | `176.20` | `11.54` | `true` |
-| `05_system_dashboard.png` | `bf16` | `2,139` | `1.869` | `2,621.8` | `2.292` | `119.32` | `20.21` | `true` |
-| `05_system_dashboard.png` | `8-bit` | `2,213` | `1.556` | `2,694.5` | `1.978` | **`193.36`** | `13.42` | `true` |
-| `05_system_dashboard.png` | `4-bit-mixed` | `2,336` | `1.815` | `2,327.4` | `2.306` | `179.21` | `15.33` | `true` |
-| `05_system_dashboard.png` | `4-bit` (`qe=False`) | `2,345` | `1.697` | `2,300.9` | `2.187` | `175.33` | `15.56` | `true` |
-
-### Key Quantization & Architectural Findings
-
-1. **`8-bit` is the quality/speed sweet spot**: Nearly lossless vs `bf16` (`cosine_sim = 0.9967`), visually indistinguishable SVG geometry across all 5 images (and on upstream `assets/logo.png`, `1,872` tokens), while decoding **1.5–1.6× faster** (`~188–237 tok/s`) with `~2.56 GB` lower peak MLX memory.
-2. **`4-bit` embedding sensitivity on `0.5B`-active MoE**: Quantizing `embed_tokens` + `lm_head` (`129,280 × 1280`) to 4-bit dropped step-0 logit cosine similarity to `0.787` and caused a repetition loop (`14,606` tokens) on `04_dense_chart.png`. Keeping `embed_tokens` and `lm_head` in `bf16` (`quantize_embeddings=False`, now default for `4-bit`) or `8-bit` (`4-bit-mixed`) restored `5/5` XML-valid SVG generation while shrinking disk weight size from `6.67 GB` to `2.7 GB` (`0.653s` cold load).
-3. **SAM 2048×2048 memory footprint**: Peak MLX memory (`8.78 – 12.47 GB`) is dominated by `SAMViTEncoder` `128×128` global attention (`4` layers), which runs once during vision encoding before `mx.clear_cache()` frees temporary buffers prior to decoding.
+The parent fork's M3 Max and quantized measurements are available at the [upstream commit](https://github.com/vanch007/mlx-unlimited-svg/blob/db94d803e1373349d6c5b1c86a2dff5e4dbcff7b/BENCHMARK.md).

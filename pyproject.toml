@@ -1,23 +1,28 @@
 [project]
 name = "mlx-unlimited-svg"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pure Apple Silicon MLX port of baidu/Unlimited-SVG"
-requires-python = ">=3.11"
+requires-python = ">=3.12,<3.13"
 dependencies = [
-    "mlx>=0.30.0",
+    "mlx==0.32.5",
     "numpy>=1.26.0",
-    "safetensors>=0.4.0",
-    "huggingface-hub>=0.24.0",
     "pillow>=10.0.0",
-    "tokenizers>=0.20.0",
+    "tokenizers==0.23.3",
 ]
 
 [project.scripts]
 mlx-unlimited-svg = "mlx_unlimited_svg.cli:main"
+verify-svg-weights = "mlx_unlimited_svg.verify:main"
 
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["mlx_unlimited_svg*"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]

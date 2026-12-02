@@ -1,4 +1,8 @@
-"""Pure Apple Silicon MLX port of baidu/Unlimited-SVG."""
+"""[INPUT] 配置、模型、图像预处理模块。
+[OUTPUT] 导出 load_model、generate_svg 与配置类型。
+[POS] 运行库的公共 Python 入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 
 from .config import (
     CLIPConfig,
@@ -7,7 +11,7 @@ from .config import (
     SAMConfig,
     UnlimitedSVGConfig,
 )
-from .model import UnlimitedSVGMLX, load_model, quantize_and_save
+from .model import UnlimitedSVGMLX, generate_svg, load_model, quantize_and_save
 from .preprocess import (
     extract_svg,
     flatten_alpha,
@@ -23,6 +27,7 @@ __all__ = [
     "SAMConfig",
     "UnlimitedSVGConfig",
     "UnlimitedSVGMLX",
+    "generate_svg",
     "extract_svg",
     "flatten_alpha",
     "image_to_mlx",

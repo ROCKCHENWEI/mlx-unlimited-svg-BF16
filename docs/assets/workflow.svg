@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="390" viewBox="0 0 1120 390" role="img" aria-labelledby="title desc">
+  <title id="title">Unlimited SVG inference workflow / 推理流程</title>
+  <desc id="desc">Verified BF16 weights feed the MLX model. Images are normalized and encoded. The decoder writes raw tokens and metrics. Valid SVG is published and can be imported into a motion graphics workflow.</desc>
+  <rect width="1120" height="390" rx="24" fill="#0b233a"/>
+  <g fill="#142f48" stroke="#426883" stroke-width="1.5">
+    <rect x="30" y="143" width="172" height="104" rx="13"/>
+    <rect x="250" y="143" width="172" height="104" rx="13"/>
+    <rect x="470" y="143" width="172" height="104" rx="13"/>
+    <rect x="690" y="143" width="172" height="104" rx="13"/>
+    <rect x="910" y="143" width="180" height="104" rx="13"/>
+    <rect x="425" y="34" width="262" height="70" rx="13"/>
+    <rect x="670" y="300" width="212" height="61" rx="13"/>
+    <rect x="910" y="300" width="180" height="61" rx="13"/>
+  </g>
+  <g fill="none" stroke="#8bd5e2" stroke-width="2">
+    <path d="M208 195H242"/><path d="M428 195H462"/><path d="M648 195H682"/>
+    <path d="M868 195H902"/><path d="M556 110V135"/><path d="M776 253V292"/><path d="M1000 253V292"/>
+  </g>
+  <path fill="#8bd5e2" d="M242 191L249 195L242 199ZM462 191L469 195L462 199ZM682 191L689 195L682 199ZM902 191L909 195L902 199ZM552 135L556 142L560 135ZM772 292L776 299L780 292ZM996 292L1000 299L1004 292Z"/>
+  <g fill="#fff2d6" font-family="system-ui,sans-serif" text-anchor="middle" font-size="19" font-weight="600">
+    <text x="116" y="177">Raster image</text><text x="336" y="177">Prepare input</text><text x="556" y="177">MLX · Metal</text>
+    <text x="776" y="177">Validate SVG</text><text x="1000" y="177">Publish SVG</text>
+    <text x="556" y="61">Verified Baidu BF16</text>
+    <text x="776" y="325" font-size="16">Raw text + metrics</text><text x="1000" y="325" font-size="16">Motion graphics</text>
+  </g>
+  <g fill="#8bd5e2" font-family="system-ui,sans-serif" text-anchor="middle" font-size="14">
+    <text x="116" y="213">PNG · JPG · WebP</text><text x="336" y="205">EXIF · alpha · 2048²</text><text x="336" y="228">预处理</text>
+    <text x="556" y="205">DeepEncoder → MoE</text><text x="556" y="228">本机推理</text>
+    <text x="776" y="205">EOS + XML root</text><text x="776" y="228">生成结束与根节点校验</text>
+    <text x="1000" y="205">Atomic output</text><text x="1000" y="228">原子写入</text>
+    <text x="556" y="86">SHA-256 · 校验百度原始权重</text>
+    <text x="776" y="347">原文与统计</text><text x="1000" y="347">分组与动画</text>
+  </g>
+</svg>

@@ -1,4 +1,8 @@
-"""Pure Apple Silicon MLX implementation of DeepEncoder (SAM ViT-B + CLIP ViT-L + MlpProjector)."""
+"""[INPUT] 视觉配置与归一化的 NHWC 图像。
+[OUTPUT] 提供 SAM、CLIP 以及投影层。
+[POS] 为解码器提供全图视觉特征。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 
 from __future__ import annotations
 

@@ -12,3 +12,10 @@ output.svg
 output.txt
 .ai_project.md
 .ai_memory.md
+
+/model
+/parity/.hf/
+/parity/evidence/
+/runs/
+/acceptance/inputs/03-city.jpg
+/acceptance/inputs/official-city.svg

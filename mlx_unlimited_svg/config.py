@@ -1,4 +1,8 @@
-"""Configuration dataclasses for Unlimited-SVG in pure MLX."""
+"""[INPUT] 官方 config.json。
+[OUTPUT] 解析视觉塔、解码器与图像尺寸。
+[POS] 供模型构造与预处理读取的配置。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 
 from __future__ import annotations
 
