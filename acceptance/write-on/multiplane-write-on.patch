@@ -1,0 +1,925 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 5100afc..c08c2b6 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -6,7 +6,7 @@ Three.js 0.187.0 + Vite 8.4.0 + Node.js 24 + SQLite + fflate 0.8.3 + resvg 2.6.2
+ | --- | --- |
+ | core/ | 校验工程并持久化命令；独立运行矢量任务和 CPU 素材修复并归档画片。 |
+ | engine/ | 绘制原创画片，在同一场景生成成片、分层机位和离屏帧。 |
+-| ui/ | 编辑图层、灯光、时间线与 FX 节点，预览并采用模型画片。 |
++| ui/ | 编辑图层、灯光、逐笔时间线与 FX 节点，采用模型和修复画片。 |
+ | docs/ | 保存原片分析、示例成片、FX 开发计划，以及 SVG 内容生成方案与合成实测。 |
+ 
+ | 根文件 | 职责 |
+diff --git a/README.md b/README.md
+index 0088e0e..f83bc1c 100644
+--- a/README.md
++++ b/README.md
+@@ -28,7 +28,13 @@ npm run dev
+ 从「场景图层 → ＋ → 修复 MG 素材」选择图片。修复在本机 CPU 上运行，读取 PNG、JPEG 或 WebP 的第一帧。支持 8–4096 像素的边长和最多 9 MiB 的文件。
+ 
+ - **玻璃卡片**　从后向前拖出每张卡的边框，在纯色、未交叠的内部点一次取色。5×5 像素的取样区要避开其他卡片。可调圆角，最多处理 8 张。带 alpha 的原图可直接测量透明度。使用压平的图片时填写估计透明度，并对照动图检查颜色。可将全部卡片作为独立的透明 PNG 画片一次加入镜头。
+-- **描边**　从线稿提取开放中心线，动画按位置顺序逐段显示。阈值可设为 1–255，留空使用 64。可下载带路径的 SVG、WebP 动效和修复报告。
++- **描边**　从线稿提取开放中心线，动画按位置顺序逐段显示。阈值可设为 1–255，留空使用 64。可下载带路径的 SVG、WebP 动效和修复报告。选「加入逐笔时间线」即可将中心线保存为镜头图层。
++
++## 编辑逐笔写入
++
++选中逐笔图层，在时间线点任一笔画名称或有色时间条。检查器用圆点标记当前起笔位置。用「前移一位」或「后移一位」调整顺序，位置上的原时间段保留。用「反转方向」改起笔端。手填「开始／结束」后点「应用起止时间」。各笔可交叠，列表按开始时间排序。
++
++导出工程 JSON 时，画板、笔画坐标、顺序、方向和起止时间都随工程保存。重新导入后，仍可逐笔编辑。成片和 PNG 序列与预览使用相同的采样方式。
+ 
+ 安装支持 `mlx_unlimited_svg.mg_repair` 的本地 Python 包。工作台默认与本机模型共用 Python 环境；也可设置 `MLX_MG_REPAIR_PYTHON` 指向已安装该包的 Python 解释器。只做这两项修复时无需下载模型权重。[修复接口与归档](core/AGENTS.md#mg-修复候选)
+ 
+diff --git a/core/AGENTS.md b/core/AGENTS.md
+index a369029..d8ecc44 100644
+--- a/core/AGENTS.md
++++ b/core/AGENTS.md
+@@ -3,10 +3,13 @@
+ > L2 | Parent: [../AGENTS.md](../AGENTS.md)
+ 
+ - `fx-graph.js` 定义端口、参数、上游路径和粒子槽位。模型、舞台和检查器共用。
+-- `model.js` 定义工程字段、示例、命令和取时。每次提交先校验完整工程。
++- `model.js` 定义工程、笔画命令和取时。每次提交先校验完整工程。
++- `write-on.js` 约束中心线画板与轨道时间。移动笔画时保留已有时间段。
++- `repair-centerlines.js` 将限定的修复 SVG 折线转换为数值几何。
++- `write-on.test.js` 验证中心线采用、时间排序、反向与无效输入。
+ - `server.js` 校验本机来源，分发工程与矢量请求。SQLite 按修订号提交。
+ - `svg-jobs.js` 校验两类入口的底稿，保存临摹状态。共用任务库的服务串行调用模型。
+-- `mg-repair.js` 调用本机 CPU 修复命令，验证并归档动画、SVG 和玻璃卡画片。
++- `mg-repair.js` 调用本机 CPU 修复命令，验证并归档动画、SVG、玻璃画片与数值中心线。
+ - `mg-repair.test.js` 检查修复来源、参数、失败隔离、下载和版本化采用。
+ - `svg-worker.js` 调用本机 BF16 程序，核对权重与输入摘要，归档 SVG 与 PNG。
+ - `svg-vector.js` 限定静态 SVG、解析绘制组并保留画板、引用与祖先变换。
+@@ -63,10 +66,12 @@ API 信任本机操作系统内的客户端，没有账号或用户隔离。
+ | `project.update` | `patch` | 更新 name、width、height、duration 或 fps |
+ | `project.replace` | `project` | 校验后整体导入，暂停并回到开头 |
+ | `camera.update` | `patch` | 更新 moveX、moveY、zoom |
+-| `layer.add` | `layer` | 添加画片。kind 可为 art、image、solid 或 fx |
++| `layer.add` | `layer` | 添加画片。kind 可为 art、image、solid、fx 或 write-on |
+ | `layer.update` | `id,patch` | 改名称、色调、可见性、图像或变换 |
+ | `layer.move` | `id,index` | 放入从后往前计的零基索引 |
+ | `layer.remove` | `id` | 删除画片及灯光中的对应目标 |
++| `stroke.update` | `id,strokeId,patch` | 修改 start、end 或 reverse。按开始时间重新排序 |
++| `stroke.move` | `id,strokeId,index` | 移至零基序号。原时间段沿用到新顺序 |
+ | `key.set` | `id,key` | 按时间插入。已有同刻帧则合并给定属性 |
+ | `key.remove` | `id,t` | 删除指定秒数的关键帧 |
+ | `light.add` | `light` | 添加灯光；可仅给名称 |
+@@ -86,7 +91,7 @@ API 信任本机操作系统内的客户端，没有账号或用户隔离。
+ 图层、灯光、同一张图内的节点分别保持 ID 唯一。
+ 色彩均用 `#rrggbb`，时间单位为秒，角度单位为度。
+ 支持的关键帧属性为 x、y、z、scale、rotation、opacity。
+-缩短项目时长前，需一并处理超出时长的关键帧。
++缩短项目时长前，需一并处理超出时长的关键帧及笔画。
+ 图像层嵌入 PNG、JPEG、WebP 或 GIF 的 base64 data URL。
+ 工程总量上限 24 MiB，单个编码前的图像上限约 9 MiB。
+ `light.targets=[]` 照亮所有画片。删除灯的最后一个目标后，该灯自动关闭。
+@@ -144,6 +149,8 @@ macOS 默认从 `~/Documents/Model/Unlimited-SVG-M5/runtime/.venv/bin/mlx-unlimi
+ 
+ 玻璃模式使用 `{"mode":"glass","cards":[{"box":[20,20,160,115],"sample":[60,55],"radius":16}]}`。坐标基于 EXIF 校正后的原图，右边界与下边界不包含在框内。数组顺序由后向前。压平图片可提供卡片的 `opacity` 估值，数值须能量化为 1–254。颜色与透明度估计需要核对。玻璃模式的 `plates` 接口返回同画板、稳定 ID 的 PNG 图层。用带修订号的批命令预演并采用；失败及取消仅影响本次候选。
+ 
+-描边模式使用 `{"mode":"stroke","threshold":64}`。阈值可省略。SVG 保存开放中心线。重建的笔画次序按画面位置排列。
++描边模式使用 `{"mode":"stroke","threshold":64}`。阈值可省略。SVG 保存开放中心线。初始笔画次序按画面位置排列。用 `GET /api/mg/repairs/<id>/centerlines` 读取 `write-on` 候选。服务器只接受限定的 M/L 折线。工作台按镜头时长填写起止时间，然后预演并采用。旧候选需要重新生成。
++
++逐笔图层内嵌画板和每笔 ID、颜色、宽度、坐标、起止时间与方向。每层最多 400 笔、30,000 个折线顶点。时长单位为秒，前后移动互换各位置上的时间段，手填时间可安排交叠。预览与离屏导出使用同一层数据。工程重开无需原任务目录。
+ 
+ 每次处理保存至 `<工程数据库文件>.mg-repairs/<任务 ID>/`，包含初始图片、参数、新生成的 `result/` 和完成标记。HTTP 仅向已完成的候选开放下载。此目录与原有矢量任务库、工程库分开。
+diff --git a/core/mg-repair.js b/core/mg-repair.js
+index e426552..a7c63d8 100644
+--- a/core/mg-repair.js
++++ b/core/mg-repair.js
+@@ -1,6 +1,6 @@
+ /**
+  * [INPUT]: 本机底稿、按原图像素描述的玻璃卡或笔画参数、已安装的 Python 修复命令。
+- * [OUTPUT]: 完整候选的动图、可下载的 SVG、报告及玻璃卡 PNG 图层。
++ * [OUTPUT]: 完整候选的动图、可下载的 SVG、报告及可采用的玻璃 PNG 与中心线图层。
+  * [POS]: 回环工程服务的 CPU 修复入口。候选归档独立于 SQLite 镜头修订。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+  */
+@@ -12,6 +12,7 @@ import {homedir} from 'node:os';
+ import {DOMParser} from '@xmldom/xmldom';
+ import {join} from 'node:path';
+ import {parseImageUpload} from './svg-jobs.js';
++import {readCenterlines} from './repair-centerlines.js';
+ 
+ const execute=promisify(execFile);
+ const mb=1024*1024;
+@@ -71,7 +72,8 @@ function validateArtifacts(out,report,spec,sourceWidth,sourceHeight){
+   if(i!==preview.length||frames<2)throw bad('WebP 缺少动画帧',422);
+   if(spec.mode==='stroke'){
+     if(!Number.isSafeInteger(report.paths)||report.paths<1)throw bad('报告缺少中心线数量',422);
+-    return;
++    try{return readCenterlines(doc.documentElement,report);}
++    catch(error){throw bad(error.message,422);}
+   }
+   if(report.cards?.length!==spec.cards.length)throw bad('卡片数量与报告不符',422);
+   for(let index=0;index<spec.cards.length;index++){
+@@ -119,7 +121,8 @@ export function createMgRepair(file,python=process.env.MLX_MG_REPAIR_PYTHON??joi
+       }
+       regular(join(out,'report.json'),256*1024);regular(join(out,'repair.svg'),8*mb);regular(join(out,'preview.webp'),32*mb);
+       const report=JSON.parse(readFileSync(join(out,'report.json'),'utf8'));
+-      validateArtifacts(out,report,spec,width,height);
++      const centerlines=validateArtifacts(out,report,spec,width,height);
++      if(centerlines)writeFileSync(join(dir,'centerlines.json'),JSON.stringify(centerlines),{mode:0o600});
+       const summary={id,name,mode:spec.mode,count:spec.mode==='glass'?spec.cards.length:report.paths,width:report.width,height:report.height,
+         sourceSha256:createHash('sha256').update(image).digest('hex'),warnings:[...new Set([report.warning,...(Array.isArray(report.warnings)?report.warnings:[])].filter(x=>typeof x==='string'&&x.length))]};
+       writeFileSync(join(dir,'ready.tmp'),JSON.stringify(summary),{mode:0o600});renameSync(join(dir,'ready.tmp'),join(dir,'ready.json'));
+@@ -132,7 +135,7 @@ export function createMgRepair(file,python=process.env.MLX_MG_REPAIR_PYTHON??joi
+         if((req.headers['content-type']??'').split(';')[0].trim().toLowerCase()!=='application/json')throw bad('请求须使用 application/json',415);
+         return reply(res,201,await generate(await readBody(req),res));
+       }
+-      const match=/^\/api\/mg\/repairs\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\/(svg|preview|report|plates)$/.exec(path);
++      const match=/^\/api\/mg\/repairs\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\/(svg|preview|report|plates|centerlines)$/.exec(path);
+       if(req.method!=='GET'||!match)throw bad('未知 MG 修复接口',404);
+       const [,id,action]=match,dir=join(archive,id),out=join(dir,'result'),ready=join(dir,'ready.json');
+       if(!existsSync(ready))throw bad('没有可用的修复结果',404);
+@@ -140,7 +143,15 @@ export function createMgRepair(file,python=process.env.MLX_MG_REPAIR_PYTHON??joi
+       if(action==='preview')return sendFile(res,join(out,'preview.webp'),'image/webp',32*mb);
+       if(action==='report')return sendFile(res,join(out,'report.json'),'application/json; charset=utf-8',256*1024,'report.json');
+       const summary=JSON.parse(readFileSync(ready,'utf8'));
+-      if(summary.mode!=='glass')throw bad('此结果请下载 SVG 使用描边动画',409);
++      if(action==='centerlines'){
++        if(summary.mode!=='stroke')throw bad('此结果不包含中心线',409);
++        const file=join(dir,'centerlines.json');
++        if(!existsSync(file))throw bad('该候选来自旧版，请重新生成中心线',409);
++        regular(file,2*mb);
++        return reply(res,200,{id:'repair-'+id,name:summary.name.slice(0,100)+' · 逐笔写入',kind:'write-on',
++          ...JSON.parse(readFileSync(file,'utf8'))});
++      }
++      if(summary.mode!=='glass')throw bad('此结果请加入逐笔时间线',409);
+       let bytes=0;
+       const layers=Array.from({length:summary.count},(_,i)=>{
+         const f=join(out,plateName(i)),size=regular(f,16*mb);
+diff --git a/core/mg-repair.test.js b/core/mg-repair.test.js
+index 862344d..c091965 100644
+--- a/core/mg-repair.test.js
++++ b/core/mg-repair.test.js
+@@ -1,6 +1,6 @@
+ /**
+  * [INPUT]: 临时数据库、PNG 底稿及返回可控结果的本机修复程序。
+- * [OUTPUT]: 验证同源限制、失败隔离、下载和整批采用。
++ * [OUTPUT]: 验证同源限制、失败隔离、下载、玻璃卡及中心线采用。
+  * [POS]: 工程服务与 MG 修复命令之间的契约测试。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+  */
+@@ -11,6 +11,7 @@ import {mkdtempSync,writeFileSync,rmSync,readdirSync} from 'node:fs';
+ import {tmpdir} from 'node:os';
+ import {join} from 'node:path';
+ import {createApi} from './server.js';
++import {scheduleCenterlines} from './write-on.js';
+ 
+ const png='iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJ0lEQVR4nGP8tshuAQMeEHhl9zl88kwMFAKmUQMYBj4MRsEoAIUAALOeBTSO3dx2AAAAAElFTkSuQmCC';
+ test('玻璃修复有独立归档，错误和预览不会写入镜头，画片按原顺序原子采用',async t=>{
+@@ -18,7 +19,7 @@ test('玻璃修复有独立归档，错误和预览不会写入镜头，画片
+   const cli=join(dir,'python');
+   writeFileSync(cli,'#!'+process.execPath+'\n'+
+     "const fs=require('node:fs');const a=process.argv.slice(2);const s=JSON.parse(fs.readFileSync(a[a.indexOf('--spec')+1]));const out=a[a.indexOf('--output')+1];if(s.mode==='stroke'&&s.threshold===2){process.stderr.write('未找到连通笔画');process.exit(2)};fs.mkdirSync(out);"+
+-    "fs.writeFileSync(out+'/report.json',JSON.stringify({mode:s.mode,width:16,height:16,cards:s.cards,paths:1,warnings:[]}));fs.writeFileSync(out+'/repair.svg','<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"/>');"+
++    "fs.writeFileSync(out+'/report.json',JSON.stringify({mode:s.mode,width:16,height:16,cards:s.cards,paths:1,warnings:[]}));fs.writeFileSync(out+'/repair.svg',s.mode==='stroke'?'<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\"><g id=\"stroke-001\"><path fill=\"none\" stroke=\"#334455\" stroke-width=\"2\" d=\"M0.5 1.5 L8 9\"/></g></svg>':'<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"/>');"+
+     "fs.writeFileSync(out+'/preview.webp',Buffer.from('524946468400000057454250565038580a000000020000000f00000f0000414e494d06000000000000000000414e4d46280000000000000000000f00000f0000320000025650384c0f0000002f0fc003000710fd8ffe0722a2ff0100414e4d46280000000000000000000f00000f0000320000005650384c0f0000002f0fc003000710d1fffe0722a2ff0100','hex'));"+
+     "if(s.mode==='stroke'&&s.threshold===3)fs.writeFileSync(out+'/preview.webp','RIFF bad headers');"+
+     "for(const [i] of (s.cards||[]).entries())fs.writeFileSync(out+'/plate-'+String(i+1).padStart(2,'0')+'.png',Buffer.from('"+png+"','base64'));",{mode:0o700});
+@@ -56,5 +57,12 @@ test('玻璃修复有独立归档，错误和预览不会写入镜头，画片
+   assert.equal((await request('/api/command',{command,revision:0})).status,409);
+   const stroke=await (await post({mode:'stroke'})).json();
+   assert.equal((await request(route+'/'+stroke.id+'/plates')).status,409);
+-  assert.equal((await (await request('/api/state')).json()).revision,1);
++  const candidate=await (await request(route+'/'+stroke.id+'/centerlines')).json();
++  assert.deepEqual(candidate.strokes[0].points,[[.5,1.5],[8,9]]);
++  const layer=scheduleCenterlines(candidate,3);
++  const use={op:'layer.add',layer};
++  assert.equal((await request('/api/command',{command:use,revision:1,dryRun:true})).status,200);
++  assert.equal((await request('/api/command',{command:use,revision:1})).status,200);
++  const final=await (await request('/api/state')).json();
++  assert.equal(final.revision,2);assert.deepEqual(final.project.layers.at(-1).strokes,layer.strokes);
+ });
+diff --git a/core/model.js b/core/model.js
+index e5b759a..cc0edf6 100644
+--- a/core/model.js
++++ b/core/model.js
+@@ -1,12 +1,14 @@
+ /**
+- * [INPUT]: 工程 JSON、FX 节点规则和来自网页或 CLI 的命令。
++ * [INPUT]: 工程 JSON、中心线、FX 节点规则和来自网页或 CLI 的命令。
+  * [OUTPUT]: 初始镜头、项目校验、播放时间和原子状态更新。
+  * [POS]: core 的纯数据模型。服务端持久化其返回值。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+  */
+ import {fxFields,nodeTypes,nodeDefaults,graphLimit,indexGraph,connectionError} from './fx-graph.js';
+ 
+-const kinds = ['art', 'image', 'fx', 'solid'];
++import {validateWriteOn,moveStroke} from './write-on.js';
++
++const kinds = ['art', 'image', 'fx', 'solid', 'write-on'];
+ const artwork = ['sky', 'night', 'mountains', 'water', 'citadel', 'foreground', 'canopy'];
+ const transform = {x:[-32768,32768], y:[-32768,32768], z:[-3000,3000], scale:[0.001,100], rotation:[-36000,36000], opacity:[0,1]};
+ function check(yes, message) { if (!yes) throw new Error(message); }
+@@ -137,7 +139,7 @@ export function validateProject(p) {
+   num(p.camera.moveX,transform.x,'摄影机 X'); num(p.camera.moveY,transform.y,'摄影机 Y'); num(p.camera.zoom,[0.05,20],'摄影机倍率');
+   array(p.layers,128,'图层'); unique(p.layers.map(l=>l.id),'图层 ID');
+   for (const l of p.layers) {
+-    const extra={art:['art'],image:['src'],fx:['nodes','edges'],solid:[]};
++    const extra={art:['art'],image:['src'],fx:['nodes','edges'],solid:[],'write-on':['board','strokes']};
+     check(kinds.includes(l.kind),'未知图层类型');
+     only(l,['id','name','kind','color','visible','keys',...Object.keys(transform),...extra[l.kind]],'图层');
+     named(l); color(l.color); bool(l.visible,'图层可见性');
+@@ -145,6 +147,7 @@ export function validateProject(p) {
+     if (l.kind==='art') check(artwork.includes(l.art),'未知示例画层');
+     if (l.kind==='image') validateImage(l.src);
+     if (l.kind==='fx') validateGraph(l);
++    if (l.kind==='write-on') validateWriteOn(l,p.duration);
+     array(l.keys,2000,'关键帧'); unique(l.keys.map(k=>k.t),'关键帧时间');
+     for (const k of l.keys) validateKey(k,p.duration);
+     check(l.keys.every((k,i)=>i===0 || k.t>l.keys[i-1].t),'关键帧需按时间升序');
+@@ -169,6 +172,7 @@ export function timeAt(s,now=Date.now()) {
+ const commandArgs = {
+   'project.replace':['project'],'project.update':['patch'],'camera.update':['patch'],
+   'layer.add':['layer'],'layer.update':['id','patch'],'layer.move':['id','index'],'layer.remove':['id'],
++  'stroke.update':['id','strokeId','patch'],'stroke.move':['id','strokeId','index'],
+   'key.set':['id','key'],'key.remove':['id','t'],
+   'light.add':['light'],'light.update':['id','patch'],'light.remove':['id'],
+   'node.add':['id','node'],'node.update':['id','nodeId','params'],'node.remove':['id','nodeId'],'node.move':['id','nodeId','position'],
+@@ -219,6 +223,18 @@ function edit(s,c,now) {
+       const l=getLayer();num(c.index,[0,p.layers.length-1],'目标索引',true);
+       p.layers.splice(p.layers.indexOf(l),1); p.layers.splice(c.index,0,l);break;
+     }
++    case 'stroke.update': case 'stroke.move': {
++      const l=getLayer();check(l.kind==='write-on','当前图层不是逐笔写入图层');
++      const stroke=match(l.strokes,c.strokeId,'笔画');
++      if(c.op==='stroke.move'){
++        num(c.index,[0,l.strokes.length-1],'笔画目标序号',true);
++        moveStroke(l.strokes,l.strokes.indexOf(stroke),c.index);
++      }else{
++        patch(stroke,c.patch,['start','end','reverse']);
++        l.strokes.sort((a,b)=>a.start-b.start);
++      }
++      break;
++    }
+     case 'key.set': {
+       validateKey(c.key,p.duration); const keys=getLayer().keys;
+       const prev=keys.find(k=>k.t===c.key.t);
+diff --git a/core/repair-centerlines.js b/core/repair-centerlines.js
+new file mode 100644
+index 0000000..c3aba20
+--- /dev/null
++++ b/core/repair-centerlines.js
+@@ -0,0 +1,37 @@
++/**
++ * [INPUT]: Python 修复生成的静态 SVG 和报告。
++ * [OUTPUT]: 限定 M/L 中心线转换为数值画板、描边与坐标。
++ * [POS]: 修复归档到工程的边界。工程不读取或执行 SVG。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++import {strokeLimit,pointLimit,validateCenterlines} from './write-on.js';
++
++const number='[0-9]+(?:\\.[0-9]+)?';
++const point=new RegExp('^('+number+') ('+number+')$');
++
++export function readCenterlines(root,report) {
++  const children=node=>Array.from(node.childNodes).filter(child=>child.nodeType===1);
++  const invalid=()=>new Error('修复 SVG 缺少可编辑的中心线');
++  const board={width:report.width,height:report.height};
++  const groups=children(root);
++  if(root.getAttribute('viewBox')!==`0 0 ${board.width} ${board.height}` ||
++     groups.length!==report.paths||groups.length>strokeLimit)throw invalid();
++  let total=0;
++  const strokes=groups.map(group=>{
++    const paths=children(group),path=paths[0];
++    if(group.localName!=='g'||paths.length!==1||path.localName!=='path'||
++       path.getAttribute('fill')!=='none'||group.hasAttribute('transform')||path.hasAttribute('transform'))throw invalid();
++    const d=path.getAttribute('d')??'';
++    if(d[0]!=='M')throw invalid();
++    const vertices=d.slice(1).split(' L');
++    if((total+=vertices.length)>pointLimit)throw invalid();
++    const points=vertices.map(entry=>{
++      const parsed=point.exec(entry);
++      if(!parsed)throw invalid();
++      return [Number(parsed[1]),Number(parsed[2])];
++    });
++    return {id:group.getAttribute('id'),color:path.getAttribute('stroke'),width:Number(path.getAttribute('stroke-width')),points};
++  });
++  validateCenterlines(board,strokes);
++  return {board,strokes};
++}
+diff --git a/core/write-on.js b/core/write-on.js
+new file mode 100644
+index 0000000..28cac63
+--- /dev/null
++++ b/core/write-on.js
+@@ -0,0 +1,58 @@
++/**
++ * [INPUT]: 已验证的像素画板、中心线与镜头时长。
++ * [OUTPUT]: 描边图层校验、默认时间段与排序。
++ * [POS]: 工程命令、修复采用与渲染共用的数据契约。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++export const strokeLimit=400;
++export const pointLimit=30000;
++const between=(n,min,max)=>Number.isFinite(n)&&min<=n&&n<=max;
++const allowed=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&
++  Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
++
++export function validateCenterlines(board,strokes) {
++  if(!allowed(board,['width','height'])||Object.values(board).some(n=>!Number.isInteger(n)||!between(n,8,4096))){
++    throw new Error('描边画板边长须为 8–4096 像素');
++  }
++  if(!Array.isArray(strokes)||!strokes.length||strokes.length>strokeLimit)throw new Error('描边图层须有 1–400 笔');
++  const ids=new Set();
++  let total=0;
++  for(const line of strokes){
++    const {id,color,width,points}=line??{};
++    if(typeof id!=='string'||!/^stroke-[0-9]{3}$/.test(id)||ids.has(id)||
++       typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color)||!between(width,.01,256)||
++       !Array.isArray(points)||points.length<2||(total+=points.length)>pointLimit||
++       points.some(p=>!Array.isArray(p)||p.length!==2||!between(p[0],0,board.width)||!between(p[1],0,board.height))||
++       !points.some(([x,y])=>x!==points[0][0]||y!==points[0][1])){
++      throw new Error('中心线坐标、线宽、颜色或编号无效');
++    }
++    ids.add(id);
++  }
++}
++
++export function validateWriteOn(layer,duration) {
++  validateCenterlines(layer.board,layer.strokes);
++  let previous=0;
++  for(const line of layer.strokes){
++    if(!allowed(line,['id','color','width','points','start','end','reverse'])||
++       !between(line.start,previous,duration)||!between(line.end,line.start,duration)||
++       line.start===line.end||typeof line.reverse!=='boolean')throw new Error('笔画起止时间无效或未按开始时间排序');
++    previous=line.start;
++  }
++}
++
++export function scheduleCenterlines(candidate,duration) {
++  const interval=Math.min(duration,3)/candidate.strokes.length;
++  const at=position=>Number((interval*position).toFixed(5));
++  return {...candidate,strokes:candidate.strokes.map((line,i)=>({
++    ...line,start:at(i+.08),end:at(i+.85),reverse:false
++  }))};
++}
++
++export function moveStroke(strokes,index,target) {
++  // 保留时间段，让新顺序直接反映在播放结果中。
++  const slots=strokes.map(({start,end})=>({start,end}));
++  const [stroke]=strokes.splice(index,1);
++  strokes.splice(target,0,stroke);
++  strokes.forEach((line,i)=>Object.assign(line,slots[i]));
++}
+diff --git a/core/write-on.test.js b/core/write-on.test.js
+new file mode 100644
+index 0000000..de9f18c
+--- /dev/null
++++ b/core/write-on.test.js
+@@ -0,0 +1,46 @@
++/**
++ * [INPUT]: 数值中心线和最小修复 SVG。
++ * [OUTPUT]: 约束按时间排序、重排、改方向与非法图形的拒绝。
++ * [POS]: 保护工程导入和修复候选的契约。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {DOMParser} from '@xmldom/xmldom';
++import {applyCommand,demoProject,loadProject} from './model.js';
++import {readCenterlines} from './repair-centerlines.js';
++import {scheduleCenterlines} from './write-on.js';
++
++const svg=d=>`<svg viewBox="0 0 16 16"><g id="stroke-001"><path d="${d}" fill="none" stroke="#112233" stroke-width="2"/></g></svg>`;
++const extract=text=>readCenterlines(new DOMParser().parseFromString(text,'image/svg+xml').documentElement,{width:16,height:16,paths:1});
++
++test('只采用合法中心线坐标，拒绝曲线、越界、退化与重复',()=>{
++  const layer=extract(svg('M0 1 L2.4 3'));
++  assert.deepEqual(layer.strokes[0].points,[[0,1],[2.4,3]]);
++  for(const d of ['M0 1 C2 3 4 5 6 7','M0 1 L17 2','M0 1 L0 1','M0 1 LInfinity 2']){
++    assert.throws(()=>extract(svg(d)),/中心线/);
++  }
++  assert.throws(()=>extract(svg('M0 1 L2 3').replace('<g','<g transform="translate(1 2)"')),/中心线/);
++});
++
++test('笔画按时间升序，前移交换时间分配且事件与几何逐笔保存',()=>{
++  const geometry=extract(svg('M0 1 L2.4 3'));
++  geometry.strokes.push({...geometry.strokes[0],id:'stroke-002',points:[[8,8],[8,12]]});
++  const layer=scheduleCenterlines({id:'ink',kind:'write-on',...geometry},4);
++  const send=(state,cmd)=>applyCommand(state,cmd,0);
++  const init={project:demoProject(),transport:{time:0,playing:false,updatedAt:0}};
++  const withInk=send(init,{op:'layer.add',layer});
++  const moved=send(withInk,{op:'stroke.move',id:'ink',strokeId:'stroke-002',index:0});
++  const slots=moved.project.layers.at(-1).strokes;
++  assert.deepEqual(slots.map(line=>line.id),['stroke-002','stroke-001']);
++  assert.deepEqual(slots.map(line=>line.start),layer.strokes.map(line=>line.start));
++  const patch={start:2.8,end:3.9,reverse:true};
++  const edited=send(moved,{op:'stroke.update',id:'ink',strokeId:'stroke-002',patch});
++  const restored=loadProject(JSON.parse(JSON.stringify(edited.project)));
++  const [a,b]=restored.layers.at(-1).strokes;
++  assert.equal(a.id,'stroke-001');
++  assert.deepEqual(b,{...geometry.strokes[1],...patch});
++  assert.throws(()=>send(edited,{op:'stroke.update',id:'ink',strokeId:b.id,patch:{start:4}}),/笔画起止时间/);
++  assert.throws(()=>send(edited,{op:'project.update',patch:{duration:3}}),/笔画起止时间|关键帧时间/);
++  assert.equal(edited.project.layers.at(-1).strokes[1].start,2.8);
++});
+diff --git a/engine/AGENTS.md b/engine/AGENTS.md
+index a5fa6ae..bff9efd 100644
+--- a/engine/AGENTS.md
++++ b/engine/AGENTS.md
+@@ -2,6 +2,8 @@
+ > L2 | Parent: ../AGENTS.md
+ 
+ - art.js 绘制七张独立画片，为时间线输出缩略图。
++- write-on.js 测量中心线长度。将各笔时间与方向转换成透明画布。
++- write-on.test.js 检查正反向的笔尖和终帧。
+ - stage.js 建立 Three.js 舞台。镜头和侧视共享画片和时间。粒子分支分别应用混合模式、混合量和粒径倍率。侧视机位可水平绕拍。本机成片投影换算画片拖动位移。
+ - materials.js 在 GPU 上计算目标灯光和粒子的确定性轨迹。
+ - motion.js 按属性插值，沿启用的输出追溯发射器，合成沿途运动与外观。
+diff --git a/engine/stage.js b/engine/stage.js
+index e9470d7..308dfdf 100644
+--- a/engine/stage.js
++++ b/engine/stage.js
+@@ -1,5 +1,5 @@
+ /**
+- * [INPUT]: Three.js、独立画片、粒子槽位、输出混合参数和目标灯光。
++ * [INPUT]: Three.js、独立画片、中心线画布、粒子槽位、输出混合参数和目标灯光。
+  * [OUTPUT]: createStage 提供分层绕拍、渲染、拖动换算和离屏导出，sampleLayer 供检查器读取。
+  * [POS]: 将同一工程和时间映射到成片或多平面机位。导出独立持有上下文。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+@@ -8,6 +8,7 @@ import {particleSlots} from '../core/fx-graph.js';
+ import * as THREE from 'three';
+ import {ART_HEIGHT,ART_WIDTH,getArtCanvas} from './art.js';
+ import {sampleLayer,particleStreams} from './motion.js';
++import {createWriteOnCanvas} from './write-on.js';
+ import {celMaterial,setLights,sparksMaterial} from './materials.js';
+ export {sampleLayer} from './motion.js';
+ 
+@@ -100,7 +101,17 @@ export function createStage(canvas) {
+     record.promise.catch(()=>{});
+     return record;
+   };
+-  function textureFor(layer) {
++  function textureFor(layer,entry,time) {
++    if(layer.kind==='write-on'){
++      const {width,height}=layer.board;
++      if(entry.ink?.boardWidth!==width||entry.ink?.boardHeight!==height){
++        entry.ink?.texture.dispose();
++        const raster=createWriteOnCanvas(layer.board);
++        entry.ink={raster,texture:makeTexture(raster.canvas),aspect:width/height,boardWidth:width,boardHeight:height};
++      }
++      if(entry.ink.raster.update(layer.strokes,time))entry.ink.texture.needsUpdate=true;
++      return entry.ink;
++    }
+     if(layer.kind==='image')return requested(layer);
+     if(layer.kind!=='art')return {texture:white,aspect:1};
+     if(!artMaps.has(layer.art)){
+@@ -109,10 +120,14 @@ export function createStage(canvas) {
+     }
+     return artMaps.get(layer.art)||{texture:white,aspect:1};
+   }
++  function disposeEntry(entry){
++    entry.ink?.texture.dispose();
++    disposeObject(entry.group);
++  }
+   function entryFor(layer) {
+     let entry=entries.get(layer.id);
+     if(entry&&entry.kind===layer.kind)return entry;
+-    if(entry)disposeObject(entry.group);
++    if(entry)disposeEntry(entry);
+     const group=new THREE.Group();
+     const border=segments(frameLines,layer.kind==='fx'?0xe3bc77:0x9cbabd,.65);
+     const body=layer.kind==='fx'?new THREE.Group():new THREE.Mesh(new THREE.PlaneGeometry(1,1),celMaterial(white));
+@@ -229,12 +244,12 @@ export function createStage(canvas) {
+         syncParticles(entry,layer,sample,index,project,time,pixelsHigh/height*camera.zoom,unit,depth);
+         return;
+       }
+-      const tex=textureFor(layer);
++      const tex=textureFor(layer,entry,time);
+       let w=width,h=height;
+       if(layer.kind==='art'){
+         const correction=depthRatio(originalDepth[layer.art]??0);
+         w*=ART_WIDTH/1280*correction;h*=ART_HEIGHT/720*correction;
+-      }else if(layer.kind==='image'){
++      }else if(layer.kind==='image'||layer.kind==='write-on'){
+         if(tex.aspect>aspect)h=w/tex.aspect;else w=h*tex.aspect;
+       }
+       const mesh=entry.body,uniforms=mesh.material.uniforms;
+@@ -243,7 +258,7 @@ export function createStage(canvas) {
+       uniforms.artMap.value=tex.texture||white;uniforms.tint.value.set(layer.color);uniforms.alpha.value=sample.opacity;
+       setLights(mesh.material,project.lights,layer.id,unit,depth);
+     });
+-    for(const [id,entry] of entries)if(!used.has(id)){disposeObject(entry.group);entries.delete(id);}
++    for(const [id,entry] of entries)if(!used.has(id)){disposeEntry(entry);entries.delete(id);}
+     for(const [src,item] of images)if(!srcs.has(src)){item.texture?.dispose();images.delete(src);}
+     renderer.render(scene,activeCamera);
+   }
+@@ -258,7 +273,7 @@ export function createStage(canvas) {
+   }
+   function dispose(){
+     if(disposed)return;disposed=true;
+-    [...entries.values()].forEach(entry=>disposeObject(entry.group));entries.clear();
++    entries.forEach(disposeEntry);entries.clear();
+     [...images.values(),...artMaps.values()].forEach(item=>item.texture?.dispose());images.clear();artMaps.clear();
+     disposeObject(rig);white.dispose();renderer.dispose();renderer.forceContextLoss();
+   }
+diff --git a/engine/write-on.js b/engine/write-on.js
+new file mode 100644
+index 0000000..abcff8a
+--- /dev/null
++++ b/engine/write-on.js
+@@ -0,0 +1,58 @@
++/**
++ * [INPUT]: 描边画板、各笔数值中心线与采样时间。
++ * [OUTPUT]: 笔画按长度截取的折线，以及可更新的透明画布。
++ * [POS]: 场景预览和离屏导出共用逐笔写入。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++export function measuredStroke(stroke){
++  const points=stroke.reverse?[...stroke.points].reverse():stroke.points;
++  const lengths=[0];
++  for(let i=1;i<points.length;i++){
++    lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
++  }
++  return {...stroke,points,lengths};
++}
++
++export function strokeProgress({start,end},time){
++  return Math.max(0,Math.min(1,(time-start)/(end-start)));
++}
++
++export function traceStroke(ctx,stroke,progress){
++  const {points,lengths}=stroke;
++  const limit=lengths.at(-1)*progress;
++  ctx.beginPath();
++  ctx.moveTo(...points[0]);
++  let i=1;
++  for(;i<points.length&&lengths[i]<=limit;i++)ctx.lineTo(...points[i]);
++  if(i<points.length&&limit>lengths[i-1]){
++    const ratio=(limit-lengths[i-1])/(lengths[i]-lengths[i-1]);
++    const [x,y]=points[i-1], [u,v]=points[i];
++    ctx.lineTo(x+(u-x)*ratio,y+(v-y)*ratio);
++  }
++  ctx.stroke();
++}
++
++export function createWriteOnCanvas(board){
++  const canvas=document.createElement('canvas'), scale=Math.min(2,1536/Math.max(board.width,board.height));
++  canvas.width=Math.max(1,Math.round(board.width*scale));
++  canvas.height=Math.max(1,Math.round(board.height*scale));
++  const ctx=canvas.getContext('2d');
++  ctx.scale(canvas.width/board.width,canvas.height/board.height);
++  ctx.lineCap=ctx.lineJoin='round';
++  let source=null,strokes=[],previous=[];
++  return {canvas, update(lines,time){
++    if(lines!==source){
++      source=lines;strokes=lines.map(measuredStroke);previous=[];
++    }
++    const progress=strokes.map(line=>strokeProgress(line,time));
++    if(progress.every((value,i)=>value===previous[i]))return false;
++    previous=progress;
++    ctx.clearRect(0,0,board.width,board.height);
++    strokes.forEach((line,i)=>{
++      if(!progress[i])return;
++      ctx.strokeStyle=line.color;ctx.lineWidth=line.width;
++      traceStroke(ctx,line,progress[i]);
++    });
++    return true;
++  }};
++}
+diff --git a/engine/write-on.test.js b/engine/write-on.test.js
+new file mode 100644
+index 0000000..5cf970b
+--- /dev/null
++++ b/engine/write-on.test.js
+@@ -0,0 +1,23 @@
++/**
++ * [INPUT]: 不等长折线和独立起止时间。
++ * [OUTPUT]: 验证正反向、按长度取样及不同时刻的一致性。
++ * [POS]: 动效与导出共用的纯几何回归。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {measuredStroke,strokeProgress,traceStroke} from './write-on.js';
++
++test('按线长播放、反转改变起笔，末帧保留整条折线',()=>{
++  const stroke={start:1,end:5,points:[[0,0],[40,0],[40,20]]};
++  const render=(time,reverse)=>{
++    const line=measuredStroke({...stroke,reverse}),progress=strokeProgress(line,time),bins=[];
++    const point=(x,y)=>bins.push([x,y]);
++    if(progress)traceStroke({beginPath(){},moveTo:point,lineTo:point,stroke(){}},line,progress);
++    return bins;
++  };
++  assert.deepEqual(render(0,false),[]);
++  assert.deepEqual(render(3,false),[[0,0],[30,0]]);
++  assert.deepEqual(render(3,true),[[40,20],[40,0],[30,0]]);
++  assert.deepEqual(render(5,true),[[40,20],[40,0],[0,0]]);
++});
+diff --git a/ui/AGENTS.md b/ui/AGENTS.md
+index 4ccceeb..1cb6a85 100644
+--- a/ui/AGENTS.md
++++ b/ui/AGENTS.md
+@@ -3,12 +3,13 @@
+ 
+ - main.js 连接舞台和表单。暂存成片拖动预览，松开后提交一次修订。分层拖动只旋转观察机位。
+ - view.js 定义面板外壳、属性输入框和转义规则。
+-- panels.js 把工程投影为堆栈、检查器和时间线。
++- panels.js 把工程投影为堆栈、检查器和时间线。逐笔图层选中时展开笔画。
++- stroke-controls.js 显示逐笔时间条、起笔点、顺序和时间编辑。
+ - node-editor.js 绘制粒子图。拖动预览位置和连线，松开后按起始修订号提交。
+ - node-details.js 生成参数检查器、路径诊断和建点菜单的原子命令。
+ - node-details.test.js 校验菜单的插入、分叉和独立建点。
+ - node-editor.css 定义端口命中区域、曲线和节点检查器。
+-- repair-dialog.js 把定向原图标注转换为像素坐标，预览修复稿并整批采用玻璃画片。
++- repair-dialog.js 把定向原图标注转换为像素坐标，预览修复稿并采用玻璃画片或逐笔图层。
+ - repair-dialog.test.js 检查拖框取样、阈值和输入变更后旧响应的丢弃。
+ - vector-dialog.test.js 验证延迟的详情响应不会更改当前采用对象。
+ - vector-dialog.js 选择底稿，查询矢量任务，以同一修订号预演并采用透明画片。
+diff --git a/ui/main.js b/ui/main.js
+index b5581b2..ef200bf 100644
+--- a/ui/main.js
++++ b/ui/main.js
+@@ -1,5 +1,5 @@
+ /**
+- * [INPUT]: 矢量生成任务、本机工程 API、Three.js 舞台、节点画布、矢量与修复对话框和导出器。
++ * [INPUT]: 矢量生成任务、本机工程 API、Three.js 舞台、节点画布、逐笔时间线、矢量与修复对话框和导出器。
+  * [OUTPUT]: 可编辑摄影台、分层绕拍和 window.multiplane 浏览器命令接口。
+  * [POS]: 工作台入口。界面操作与 agent 使用同一修订号协议。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+@@ -26,7 +26,7 @@ import {openRepairDialog} from './repair-dialog.js';
+ const $=selector=>document.querySelector(selector);
+ $('#app').innerHTML=shell();
+ let state=null,sel={type:'layer',id:'citadel'},tab='timeline',view='camera';
+-let selectedNode=null,nodePreview=null,scrubTime=null,lastDraw='',dirty=true;
++let selectedStroke=null,selectedNode=null,nodePreview=null,scrubTime=null,lastDraw='',dirty=true;
+ let noticeTimer,exportTask=null,modalRevision=null,confirmAction=null,agentExample='';
+ let exportSnapshot=null,moveEnabled=true,moveDrag=null;
+ let orbitDrag=null,rigYaw=0,online=null;
+@@ -126,7 +126,10 @@ function receive(next){
+     moveDrag=null;notice('工程已更新，已退出本次拖动');dirty=true;
+   }
+   if(state && sameData(state.project,next.project)){
+-    state={...next,project:state.project};dirty=true;clockControls();return;
++    state={...next,project:state.project};dirty=true;
++    const timing=$('#stroke-timing');
++    if(timing)timing.dataset.revision=String(state.revision);
++    clockControls();return;
+   }
+   const draft=draftInput();
+   state=next;
+@@ -147,9 +150,12 @@ function renderUi(){
+   $('#project-title').textContent=p.name;document.title=p.name+' · Multilayer';
+   $('#aspect-data').textContent=p.width+' × '+p.height;
+   $('#footer-spec').textContent=p.width+' × '+p.height+'　/　'+p.fps+' FPS　/　'+p.duration+' s';
++  if(!obj()?.strokes?.some(line=>line.id===selectedStroke))selectedStroke=obj()?.strokes?.[0]?.id??null;
+   const trackTop=$('.track-scroll')?.scrollTop||0;
+-  stacks(p,sel);inspector(p,sel,editTime(),tab,selectedNode);timeline(p,sel);
++  stacks(p,sel);inspector(p,sel,editTime(),tab,selectedNode,selectedStroke);timeline(p,sel,selectedStroke);
+   $('.track-scroll').scrollTop=trackTop;
++  const strokeTiming=$('#stroke-timing');
++  if(strokeTiming)strokeTiming.dataset.revision=String(state.revision);
+   $('#timeline').hidden=tab!=='timeline';$('#graph').hidden=tab!=='graph';
+   if(tab==='graph')nodeEditor.render(obj()?.kind==='fx'?obj():null,selectedNode);else nodeEditor.cancel();
+   for(const key of ['timeline','graph','camera','planes']){
+@@ -212,6 +218,7 @@ function selectNode(id){
+ function choose(type,id){
+   const same=sel.type===type&&sel.id===id;
+   sel={type,id};nodePreview=null;dirty=true;
++  if(!same)selectedStroke=null;
+   if(obj()?.kind!=='fx')tab='timeline';
+   if(!same||!selectedNode)selectedNode=obj()?.nodes?.[0]?.id??null;
+   renderUi();
+@@ -269,12 +276,20 @@ async function action(name){
+       const id=crypto.randomUUID();await send({op:'light.add',light:{id,name:'新灯光',targets:sel.type==='layer'&&l?[l.id]:[]}});choose('light',id);return;
+     }
+     case 'add-node':newDialog();showNodes(l,selectedNode);return;
++    case 'stroke-earlier':case 'stroke-later': {
++      const index=l.strokes.findIndex(line=>line.id===selectedStroke)+(name==='stroke-earlier'?-1:1);
++      await send({op:'stroke.move',id:l.id,strokeId:selectedStroke,index});return;
++    }
++    case 'stroke-reverse': {
++      const line=l.strokes.find(line=>line.id===selectedStroke);
++      await send({op:'stroke.update',id:l.id,strokeId:line.id,patch:{reverse:!line.reverse}});return;
++    }
+     case 'remove-node':{
+       const nodeId=selectedNode;confirmChange('删除节点','将同时移除连接到这个节点的线。',rev=>send({op:'node.remove',id:l.id,nodeId},{revision:rev}));return;
+     }
+     case 'repair-mg':
+     case 'generate-svg':
+-      (name==='repair-mg'?openRepairDialog:openVectorDialog)({modal,readImage,notice,revision:()=>state.revision,commit:send,
++      (name==='repair-mg'?openRepairDialog:openVectorDialog)({modal,readImage,notice,revision:()=>state.revision,duration:()=>project().duration,commit:send,
+         adopted:id=>{choose('layer',id);closeDialog();}});
+       return;
+     case 'import-image':$('#file-image').click();return;
+@@ -325,6 +340,12 @@ async function click(e){
+   if(d.light)return choose('light',d.light);
+   if(d.eye){const l=project().layers.find(a=>a.id===d.eye);return send({op:'layer.update',id:l.id,patch:{visible:!l.visible}});}
+   if(d.switch){const l=project().lights.find(a=>a.id===d.switch);return send({op:'light.update',id:l.id,patch:{enabled:!l.enabled}});}
++  if(d.stroke){
++    sel={type:'layer',id:d.strokeLayer};selectedStroke=d.stroke;
++    renderUi();
++    $(`.stroke-name[data-stroke="${selectedStroke}"]`)?.focus({preventScroll:true});
++    return;
++  }
+   if(d.keyLayer){choose('layer',d.keyLayer);return seek(Number(d.time));}
+   if(d.node){selectNode(d.node);nodeEditor.reveal(d.node);return;}
+   if(d.from && d.to)return send({op:'edge.remove',id:sel.id,from:d.from,to:d.to});
+@@ -338,6 +359,16 @@ $('#dialog').addEventListener('change',e=>{
+ });
+ $('#dialog').addEventListener('cancel',e=>{if(exportTask)e.preventDefault();});
+ document.addEventListener('submit',async e=>{
++  if(e.target.id==='stroke-timing'){
++    e.preventDefault();
++    const {start,end}=e.target.elements;
++    try{
++      if(start.valueAsNumber>=end.valueAsNumber)throw new Error('结束时间须晚于开始时间');
++      await send({op:'stroke.update',id:sel.id,strokeId:selectedStroke,patch:{start:start.valueAsNumber,end:end.valueAsNumber}},{revision:Number(e.target.dataset.revision)});
++      $('.stroke-name[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
++    }catch(error){report(error);}
++    return;
++  }
+   if(e.target.id!=='project-settings')return;
+   e.preventDefault();
+   const data=Object.fromEntries([...e.target.querySelectorAll('[data-prop]')].map(el=>[el.dataset.prop,el.type==='number'?el.valueAsNumber:el.value]));
+diff --git a/ui/panels.css b/ui/panels.css
+index 019d3f6..6fdec8f 100644
+--- a/ui/panels.css
++++ b/ui/panels.css
+@@ -425,3 +425,14 @@ dialog::backdrop { background: #08090bb5; }
+ .repair-links a { color:var(--amber); }
+ .repair-panel [data-status] { margin:0; color:var(--muted); }
+ .repair-panel [data-status]:empty { display:none; }
++
++/* 逐笔子轨道与独立时间段。 */
++.stroke-name { padding-left: 23px; }
++.stroke-name small { color: #a7b5c5; margin-left: auto; }
++.stroke-track .stroke-name i { background: #70d9c6; }
++.stroke-bar { position:absolute; top:6px; bottom:6px; min-width:3px; padding:0; border:1px solid #609b9a; border-radius:3px; background:#356660; }
++.stroke-bar[aria-pressed="true"] { background:#76dfc8; border-color:#a6f6e5; }
++.stroke-diagram { display:block; width:100%; height:100px; margin:6px 0 10px; background:#1a2939; border-radius:5px; }
++.stroke-actions { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
++#stroke-timing input { width:100%; min-width:0; }
++#stroke-timing button { margin-top:6px; }
+diff --git a/ui/panels.js b/ui/panels.js
+index 5b72f9d..5ada820 100644
+--- a/ui/panels.js
++++ b/ui/panels.js
+@@ -1,16 +1,17 @@
+ /**
+  * [INPUT]: 工程图层、时间、灯光、节点和编辑器选择。
+- * [OUTPUT]: 图层堆栈、选择对应的检查器和关键帧轨道。
++ * [OUTPUT]: 图层堆栈、选择对应的检查器、关键帧和逐笔轨道。
+  * [POS]: 把工程投影到面板。所有编辑交给 main 的统一命令入口。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+  */
+ import {nodeInspector} from './node-details.js';
++import {strokeInspector,strokeTracks} from './stroke-controls.js';
+ import {getArtThumbnail} from '../engine/art.js';
+ import {sampleLayer} from '../engine/stage.js';
+ import {ico,btn,esc,input,colorField,artTone,digits} from './view.js';
+ 
+ const $ = s => document.querySelector(s);
+-const typeLabel={art:'绘制画片',image:'图像画片',solid:'纯色画片',fx:'粒子图层'};
++const typeLabel={art:'绘制画片',image:'图像画片',solid:'纯色画片',fx:'粒子图层','write-on':'逐笔写入'};
+ const group = (name,icon,content) => `<section class="prop-group"><h3>${ico(icon,14)}${esc(name)}</h3>${content}</section>`;
+ const nameEdit=(value) => `<label class="field"><span>名称</span><div><input type="text" data-prop="name" maxlength="120" value="${esc(value)}"></div></label>`;
+ function thumb(l) {
+@@ -24,7 +25,7 @@ export function stacks(p,sel){
+     <button class="ib eye" data-eye="${esc(l.id)}" aria-label="${esc((l.visible?'隐藏 ':'显示 ')+l.name)}">${ico(l.visible?'Eye':'EyeOff',13)}</button></div>`).join('') || '<p class="empty">从 + 添加第一张画片。</p>';
+   $('#lights').innerHTML=p.lights.map(l=>`<div class="light-row ${sel.type==='light' && sel.id===l.id?'selected':''} ${l.enabled?'':'muted'}"><button data-light="${esc(l.id)}"><i style="--tone:${esc(l.color)}"></i>${esc(l.name)}</button><button class="ib eye" data-switch="${esc(l.id)}" title="切换灯光开关">${ico(l.enabled?'Eye':'EyeOff',13)}</button></div>`).join('');
+ }
+-export function inspector(p,sel,t,tab,nodeId){
++export function inspector(p,sel,t,tab,nodeId,strokeId){
+   const host=$('#inspect');
+   if(sel.type==='light'){
+     const l=p.lights.find(l=>l.id===sel.id); if(!l){host.innerHTML='';return;}
+@@ -47,14 +48,15 @@ export function inspector(p,sel,t,tab,nodeId){
+   const lightNames=p.lights.filter(s=>s.enabled && (!s.targets.length||s.targets.includes(l.id)));
+   host.innerHTML=header+
+     group('图层','Layers',nameEdit(l.name)+`<div class="prop-inline"><span>类型</span><b>${typeLabel[l.kind]}</b></div>`)+
++    (l.kind==='write-on'?group('笔画','Pencil',strokeInspector(l,strokeId,p.duration)):'')+
+     group('变换','Move',`<div class="fields-two">${input('x','位置 X',val('x'),'px')}${input('y','位置 Y',val('y'),'px')}${input('scale','缩放',val('scale'),'×')}${input('rotation','旋转',val('rotation'),'°')}</div>${input('z','画片深度 Z',val('z'),'px')}
+       <div class="key-actions"><button class="subtle" data-act="key">${ico('Diamond',13)}${hasKey?'更新当前关键帧':'添加关键帧'}</button>${btn('remove-key','Minus','删除当前关键帧',hasKey?'':'invisible')}</div>`)+
+     group('画片外观','SlidersHorizontal',`<label class="range-row"><span>不透明度</span><code id="opacity-number">${Math.round(a.opacity*100)}%</code><input type="range" min="0" max="100" data-prop="opacity" data-opacity value="${Math.round(a.opacity*100)}"></label>${colorField('color',l.kind==='solid'?'画片颜色':'色调',l.color)}`)+
+     group('受光','Sun',lightNames.length?lightNames.map(s=>`<button class="light-tag" data-light="${esc(s.id)}"><i style="--tone:${esc(s.color)}"></i>${esc(s.name)}${ico('ArrowUpRight',11)}</button>`).join(''):'<span class="hint">仅环境光</span>')+
+     group('堆栈','Layers3',`<div class="stack-actions"><button class="subtle" data-act="up" ${p.layers.at(-1)===l?'disabled':''}>${ico('ChevronUp',13)}上移</button><button class="subtle" data-act="down" ${p.layers[0]===l?'disabled':''}>${ico('ChevronDown',13)}下移</button>${btn('remove','Trash2','删除所选图层')}</div>`);
+ }
+-export function timeline(p,sel){
++export function timeline(p,sel,strokeId){
+   const steps=8;
+   const ruler=Array.from({length:steps+1},(_,i)=>`<span style="left:${100*i/steps}%">${Number((p.duration*i/steps).toFixed(2))}s</span>`).join('');
+-  $('#timeline').innerHTML=`<div class="ruler-row"><div class="track-caption">图层 / 关键帧</div><div class="ruler" data-scrub>${ruler}</div></div><div class="track-scroll">${[...p.layers].reverse().map(l=>`<div class="track-row ${sel.type==='layer' && sel.id===l.id?'track-selected':''}" style="--tone:${esc(artTone(l))}"><button class="track-name" data-layer="${esc(l.id)}"><i></i>${ico(l.kind==='fx'?'Sparkles':'Layers',12)}<span>${esc(l.name)}</span></button><div class="track-lane" data-scrub><div class="track-bar"></div>${l.keys.map(k=>`<button class="key-diamond" title="${esc(l.name)} · ${k.t}s" data-key-layer="${esc(l.id)}" data-time="${k.t}" style="left:${100*k.t/p.duration}%"></button>`).join('')}</div></div>`).join('')}</div><div class="playhead-area"><i id="playhead"><b></b></i></div>`;
++  $('#timeline').innerHTML=`<div class="ruler-row"><div class="track-caption">图层 / 关键帧</div><div class="ruler" data-scrub>${ruler}</div></div><div class="track-scroll">${[...p.layers].reverse().map(l=>`<div class="track-row ${sel.type==='layer' && sel.id===l.id?'track-selected':''}" style="--tone:${esc(artTone(l))}"><button class="track-name" data-layer="${esc(l.id)}"><i></i>${ico(l.kind==='fx'?'Sparkles':'Layers',12)}<span>${esc(l.name)}</span></button><div class="track-lane" data-scrub><div class="track-bar"></div>${l.keys.map(k=>`<button class="key-diamond" title="${esc(l.name)} · ${k.t}s" data-key-layer="${esc(l.id)}" data-time="${k.t}" style="left:${100*k.t/p.duration}%"></button>`).join('')}</div></div>${l.kind==='write-on'&&sel.type==='layer'&&sel.id===l.id?strokeTracks(l,p.duration,strokeId):''}`).join('')}</div><div class="playhead-area"><i id="playhead"><b></b></i></div>`;
+ }
+diff --git a/ui/repair-dialog.js b/ui/repair-dialog.js
+index 692fab0..c76bac8 100644
+--- a/ui/repair-dialog.js
++++ b/ui/repair-dialog.js
+@@ -1,9 +1,10 @@
+ /**
+  * [INPUT]: 原始图片、按前后顺序标注的圆角卡片或描边阈值。
+- * [OUTPUT]: 同源修复任务、动画预览、SVG 下载和版本化的整批加层。
++ * [OUTPUT]: 同源修复任务、动画预览、SVG 下载和版本化采用透明画片或逐笔图层。
+  * [POS]: 场景图层中的 MG 修复面板，与模型临摹入口并列。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+  */
++import {scheduleCenterlines} from '../core/write-on.js';
+ import {esc} from './view.js';
+ 
+ export function imagePoint(bounds,image,x,y,edge){
+@@ -57,7 +58,7 @@ async function jsonRequest(url,options){
+   if(!response.ok)throw new Error(data.error||'MG 修复失败');
+   return data;
+ }
+-export function openRepairDialog({modal,readImage,notice,revision,commit,adopted}){
++export function openRepairDialog({modal,readImage,notice,revision,duration,commit,adopted}){
+   modal('修复 MG 素材',`<div class="repair-panel">
+     <div class="repair-setup"><label>参考图 <input data-file type="file" accept="image/png,image/jpeg,image/webp"></label>
+     <label>修复方式 <select data-mode><option value="glass">玻璃卡片拆层</option><option value="stroke">逐笔写入（中心线描边）</option></select></label></div>
+@@ -188,7 +189,7 @@ export function openRepairDialog({modal,readImage,notice,revision,commit,adopted
+       const path='/api/mg/repairs/'+encodeURIComponent(data.id);
+       q('[data-preview]').src=path+'/preview';out.hidden=false;links.hidden=false;paint();
+       links.innerHTML=`<a href="${path}/svg" download>下载 SVG</a><a href="${path}/preview" download="mg-repair.webp">下载动效</a><a href="${path}/report" download>下载修复报告</a>`+
+-        (data.mode==='glass'?'<button class="primary" data-adopt>将玻璃卡片加入镜头</button>':'');
++        `<button class="primary" data-adopt>${data.mode==='glass'?'将玻璃卡片加入镜头':'加入逐笔时间线'}</button>`;
+       status.textContent=(data.warnings||[]).join(' ');
+     }catch(error){if(active()&&epoch===version)status.textContent=error.message;}
+     finally{if(active()&&epoch===version){request=null;stop.hidden=true;run.disabled=false;}}
+@@ -198,9 +199,12 @@ export function openRepairDialog({modal,readImage,notice,revision,commit,adopted
+     const epoch=version,rev=revision();
+     panel.inert=true;
+     try{
+-      const {layers}=await jsonRequest('/api/mg/repairs/'+encodeURIComponent(result.id)+'/plates');
++      const path='/api/mg/repairs/'+encodeURIComponent(result.id);
++      const shotDuration=result.mode==='stroke'?duration():null;
++      const {layers}=result.mode==='glass'?await jsonRequest(path+'/plates'):
++        {layers:[scheduleCenterlines(await jsonRequest(path+'/centerlines'),shotDuration)]};
+       if(!active()||epoch!==version)return;
+-      if(!layers?.length)throw new Error('候选中没有可采用的玻璃画片');
++      if(!layers?.length)throw new Error('候选中没有可采用的修复图层');
+       const command={op:'batch',commands:layers.map(layer=>({op:'layer.add',layer}))};
+       await commit(command,{revision:rev,dryRun:true});
+       if(!active()||epoch!==version)return;
+diff --git a/ui/stroke-controls.js b/ui/stroke-controls.js
+new file mode 100644
+index 0000000..4399ae7
+--- /dev/null
++++ b/ui/stroke-controls.js
+@@ -0,0 +1,45 @@
++/**
++ * [INPUT]: 当前描边图层、所选笔画与镜头时长。
++ * [OUTPUT]: 逐笔时间条、顺序与方向控件、起止时间表单。
++ * [POS]: 时间线和检查器共用笔画 ID。编辑经 main 提交。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++import {esc,ico} from './view.js';
++
++export function strokeTracks(layer,duration,selected){
++  return layer.strokes.map((line,i)=>{
++    const name='第 '+(i+1)+' 笔', active=line.id===selected;
++    const attrs=`data-stroke-layer="${esc(layer.id)}" data-stroke="${esc(line.id)}" aria-pressed="${active}"`;
++    return `<div class="track-row stroke-track ${active?'track-selected':''}" style="--tone:${line.color}">
++      <button class="track-name stroke-name" ${attrs}><i></i><span>${name}</span><small>${line.reverse?'反向':'正向'}</small></button>
++      <div class="track-lane" data-scrub>
++        <button class="stroke-bar" title="${name} · ${line.start.toFixed(3)} – ${line.end.toFixed(3)} 秒" aria-label="${name}时间段"
++          ${attrs} style="left:${100*line.start/duration}%;width:${100*(line.end-line.start)/duration}%"></button>
++      </div>
++    </div>`;
++  }).join('');
++}
++
++export function strokeInspector(layer,selected,duration){
++  const i=layer.strokes.findIndex(line=>line.id===selected),line=layer.strokes[i];
++  if(!line)return '<p class="hint">在时间线上选择一笔。</p>';
++  const {width,height}=layer.board,head=line.points[line.reverse?line.points.length-1:0];
++  const points=line.points.map(pair=>pair.join(',')).join(' ');
++  return `<div class="prop-inline"><span>第 ${i+1} 笔</span><b>${line.reverse?'反向':'正向'}</b></div>
++    <svg class="stroke-diagram" viewBox="0 0 ${width} ${height}" aria-label="所选笔画，实心圆为起点">
++      <polyline points="${points}" fill="none" stroke="#72e2cc" stroke-width="${Math.max(width,height)/80}" stroke-linecap="round" stroke-linejoin="round"/>
++      <circle cx="${head[0]}" cy="${head[1]}" r="${Math.max(width,height)/36}" fill="#ffd28a"/>
++    </svg>
++    <div class="stroke-actions">
++      <button class="subtle" data-act="stroke-earlier" ${i===0?'disabled':''}>前移一位</button>
++      <button class="subtle" data-act="stroke-later" ${i===layer.strokes.length-1?'disabled':''}>后移一位</button>
++      <button class="subtle" data-act="stroke-reverse">${ico('RotateCcw',13)}反转方向</button>
++    </div>
++    <form id="stroke-timing">
++      <div class="fields-two">
++        <label class="field"><span>开始（秒）</span><div><input name="start" type="number" min="0" max="${duration}" step="any" required value="${line.start}"></div></label>
++        <label class="field"><span>结束（秒）</span><div><input name="end" type="number" min="0" max="${duration}" step="any" required value="${line.end}"></div></label>
++      </div>
++      <button type="submit" class="subtle">应用起止时间</button>
++    </form>`;
++}
+diff --git a/ui/view.js b/ui/view.js
+index 5a43032..9a94ef5 100644
+--- a/ui/view.js
++++ b/ui/view.js
+@@ -5,11 +5,11 @@
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+  */
+ import {createElement,
+-  Layers, Layers3, Sparkles, Plus, Eye, EyeOff, Sun, SlidersHorizontal, FolderOpen, Download, ChevronDown, Terminal, Monitor, Box, Play, Pause, SkipBack, SkipForward, Maximize, Grid3x3, Image as ImageIcon, GitFork, Diamond, Trash2, ChevronUp, X, Film, Aperture, ArrowUpRight, Move, FileJson, Link2, Keyboard, Square, Wind, Radio, Palette, BookOpen, Settings2, Copy, Minus, ListVideo, ImagePlus, RotateCcw
++  Layers, Layers3, Sparkles, Plus, Eye, EyeOff, Sun, SlidersHorizontal, FolderOpen, Download, ChevronDown, Terminal, Monitor, Box, Play, Pause, SkipBack, SkipForward, Maximize, Grid3x3, Image as ImageIcon, GitFork, Diamond, Trash2, ChevronUp, X, Film, Aperture, ArrowUpRight, Move, FileJson, Link2, Keyboard, Square, Wind, Radio, Palette, BookOpen, Settings2, Copy, Minus, ListVideo, ImagePlus, RotateCcw, Pencil
+ } from 'lucide';
+ 
+ const icons = {
+-  Layers, Layers3, Sparkles, Plus, Eye, EyeOff, Sun, SlidersHorizontal, FolderOpen, Download, ChevronDown, Terminal, Monitor, Box, Play, Pause, SkipBack, SkipForward, Maximize, Grid3x3, Image:ImageIcon, GitFork, Diamond, Trash2, ChevronUp, X, Film, Aperture, ArrowUpRight, Move, FileJson, Link2, Keyboard, Square, Wind, Radio, Palette, BookOpen, Settings2, Copy, Minus, ListVideo, ImagePlus, RotateCcw
++  Layers, Layers3, Sparkles, Plus, Eye, EyeOff, Sun, SlidersHorizontal, FolderOpen, Download, ChevronDown, Terminal, Monitor, Box, Play, Pause, SkipBack, SkipForward, Maximize, Grid3x3, Image:ImageIcon, GitFork, Diamond, Trash2, ChevronUp, X, Film, Aperture, ArrowUpRight, Move, FileJson, Link2, Keyboard, Square, Wind, Radio, Palette, BookOpen, Settings2, Copy, Minus, ListVideo, ImagePlus, RotateCcw, Pencil
+ };
+ const iconCache = new Map();
+ export function ico(name,size=16) {
