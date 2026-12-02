@@ -14,6 +14,8 @@ All 20 outputs reached EOS and passed XML validation. Outputs for each fixture m
 
 ## Reproduce
 
+A separate [10-scene motion-graphics suite](acceptance/svg-capabilities/README.md) checks whether renderable SVGs contain the right assets for animation. It uses different images and a single inference run per fixture.
+
 Download the pinned model from the [quick start](README.md#quick-start). The first and fifth fixtures come from the original MLX test suite. The street photo and its teacher SVG are official gallery assets with source rights governed by that gallery. Download them locally to run that fixture.
 
 ```sh

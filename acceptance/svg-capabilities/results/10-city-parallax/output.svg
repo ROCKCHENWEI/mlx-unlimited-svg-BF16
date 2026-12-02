@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <pattern id="small-windows" x="5" y="421" width="10" height="15" patternUnits="userSpaceOnUse">
+      <path d="M3 2H8V11H3Z" fill="#b9e4e8"/>
+    </pattern>
+    <pattern id="dense-windows" x="230" y="480" width="10" height="15" patternUnits="userSpaceOnUse">
+      <path d="M2 2H8V11H2Z" fill="#ffc15b"/>
+    </pattern>
+    <pattern id="medium-windows" x="326" y="480" width="10" height="15" patternUnits="userSpaceOnUse">
+      <path d="M2 2H8V11H2Z" fill="#ffc15b"/>
+    </pattern>
+    <pattern id="tall-windows" x="460" y="480" width="10" height="15" patternUnits="userSpaceOnUse">
+      <path d="M2 2H8V11H2Z" fill="#b9e4e8"/>
+    </pattern>
+    <pattern id="right-windows" x="950" y="448" width="10" height="15" patternUnits="userSpaceOnUse">
+      <path d="M2 2H8V11H2Z" fill="#ffc15b"/>
+    </pattern>
+    <pattern id="distant-windows" x="400" y="428" width="10" height="15" patternUnits="userSpaceOnUse">
+      <path d="M2 2H8V11H2Z" fill="#ffc15b"/>
+    </pattern>
+  </defs>
+
+  <g id="background">
+    <path d="M0 224H1024V800H0Z" fill="#17294b"/>
+  </g>
+
+  <g id="sun">
+    <circle cx="833" cy="316" r="54" fill="#f8c35f"/>
+  </g>
+
+  <g id="city-silhouette" fill="#4e79a7">
+    <path d="M39 550 210 341 415 530V670H39Z"/>
+    <path d="M415 550 592 371 667 371 828 466V666H415Z"/>
+    <path d="M868 492 1024 585H868Z"/>
+  </g>
+
+  <g id="rear-building-silhouettes" fill="#172e4b">
+    <path d="M0 550H39V671H0Z"/>
+    <path d="M85 550H134V671H85Z"/>
+    <path d="M138 414H178V671H138Z"/>
+    <path d="M179 467H224V670H179Z"/>
+    <path d="M225 550H230V670H225Z"/>
+    <path d="M276 419H316V670H276Z"/>
+    <path d="M367 525H411V670H367Z"/>
+    <path d="M460 477H500V670H460Z"/>
+    <path d="M501 530H546V670H501Z"/>
+    <path d="M556 439H592V670H556Z"/>
+    <path d="M644 535H684V668H644Z"/>
+    <path d="M690 434H730V667H690Z"/>
+    <path d="M732 487H776V666H732Z"/>
+    <path d="M782 540H822V666H782Z"/>
+    <path d="M828 441H868V666H828Z"/>
+    <path d="M919 545H963V666H919Z"/>
+  </g>
+
+  <g id="open-city-towers">
+    <path d="M0 419H39V671H0Z" fill="#172e4b"/>
+    <path d="M0 421H39V666H0Z" fill="url(#small-windows)"/>
+    <path d="M868 492H913V666H868Z" fill="#3b6b87"/>
+    <path d="M878 500H913V660H878Z" fill="url(#distant-windows)"/>
+    <path d="M550 439H592V670H550Z" fill="#172e4b"/>
+    <path d="M556 441H592V666H556Z" fill="url(#small-windows)"/>
+  </g>
+
+  <g id="left-apartment-cluster">
+    <path d="M46 462H86V671H46Z" fill="#32617b"/>
+    <path d="M92 515H132V671H92Z" fill="#2b4b63"/>
+    <path d="M230 520H270V670H230Z" fill="#2b4b63"/>
+    <path d="M234 531H268V650H234Z" fill="url(#dense-windows)"/>
+  </g>
+
+  <g id="left-high-rise">
+    <path d="M180 467H224V670H180Z" fill="#32617b"/>
+    <path d="M138 414H178V670H138Z" fill="#172e4b"/>
+  </g>
+
+  <g id="left-middle-tower">
+    <path d="M276 419H316V670H276Z" fill="#172e4b"/>
+    <path d="M280 430H315V660H280Z" fill="url(#small-windows)"/>
+  </g>
+
+  <g id="left-middle-apartments">
+    <path d="M322 472H361V670H322Z" fill="#32617b"/>
+    <path d="M328 482H361V658H328Z" fill="url(#medium-windows)"/>
+    <path d="M367 525H411V670H367Z" fill="#2b4b63"/>
+    <path d="M374 537H407V655H374Z" fill="url(#tall-windows)"/>
+  </g>
+
+  <g id="central-high-rise">
+    <path d="M460 477H500V670H460Z" fill="#32617b"/>
+    <path d="M465 488H499V665H465Z" fill="url(#tall-windows)"/>
+  </g>
+
+  <g id="central-apartments">
+    <path d="M506 530H546V670H506Z" fill="#2b4b63"/>
+    <path d="M512 541H545V660H512Z" fill="url(#medium-windows)"/>
+  </g>
+
+  <g id="right-apartment-tower">
+    <path d="M598 482H638V666H598Z" fill="#32617b"/>
+    <path d="M603 492H637V650H603Z" fill="url(#medium-windows)"/>
+  </g>
+
+  <g id="right-middle-tower">
+    <path d="M644 535H684V666H644Z" fill="#2b4b63"/>
+  </g>
+
+  <g id="right-high-rise">
+    <path d="M690 434H730V666H690Z" fill="#172e4b"/>
+  </g>
+
+  <g id="right-middle-apartments">
+    <path d="M736 487H776V666H736Z" fill="#32617b"/>
+    <path d="M782 540H822V666H782Z" fill="#2b4b63"/>
+  </g>
+
+  <g id="distant-high-rise">
+    <path d="M919 545H963V666H919Z" fill="#2b4b63"/>
+    <path d="M925 556H959V655H925Z" fill="url(#tall-windows)"/>
+  </g>
+
+  <g id="right-distant-tower">
+    <path d="M970 448H1007V666H970Z" fill="#172e4b"/>
+    <path d="M972 456H1006V666H972Z" fill="url(#distant-windows)"/>
+  </g>
+
+  <g id="foreground-road">
+    <path d="M0 671 1024 666V800H0Z" fill="#172e4b"/>
+  </g>
+
+  <g id="rear-traffic-trails" fill="#f47e6c">
+    <path d="M0 697H120V696H242V695H362V694H481V693H500V691H520V690H540V689H560V688H580V687H600V686H620V685H640V684H660V683H680V682H700V680H756V679H809V678H863V677H919V676H969V675H1024V678H969V679H919V680H863V681H809V682H756V683H700V685H680V686H660V687H640V688H620V689H600V690H580V691H560V692H540V693H520V694H500V696H481V697H362V698H242V699H120V700H0Z"/>
+  </g>
+
+  <g id="second-traffic-trail">
+    <path d="M0 718H120V717H242V716H362V715H481V714H500V712H520V711H540V710H560V709H580V708H600V707H620V706H640V705H660V704H680V703H700V701H756V700H809V699H863V698H919V697H969V696H1024V699H969V700H919V701H863V702H809V703H756V704H700V706H680V707H660V708H640V709H620V710H600V711H580V712H560V713H540V714H520V716H500V717H481V718H362V719H242V720H120V721H0Z" fill="#ffc15b"/>
+  </g>
+
+  <g id="first-traffic-trail" fill="#0b8b91">
+    <path d="M0 738H120V737H242V736H362V735H481V734H500V733H520V732H540V731H560V730H580V729H600V728H620V727H640V726H660V725H680V724H700V723H756V722H809V721H863V720H919V719H969V718H1024V722H969V723H919V724H863V725H809V726H756V727H700V728H680V729H660V730H640V731H620V732H600V733H580V734H560V735H540V736H520V737H500V738H481V739H362V740H242V741H120V742H0Z"/>
+  </g>
+
+  <g id="front-traffic-trail" fill="#f49b80">
+    <path d="M0 759H120V758H242V757H362V756H481V755H500V754H520V753H540V752H560V751H580V750H600V749H620V748H640V747H660V746H680V745H700V744H756V743H809V742H863V741H919V740H969V739H1024V743H969V744H919V745H863V746H809V747H756V748H700V749H680V750H660V751H640V752H620V753H600V754H580V755H560V756H540V757H520V758H500V759H481V760H362V761H242V762H120V763H0Z"/>
+  </g>
+
+  <g id="bottom-traffic-trail" fill="#b0e0df">
+    <path d="M0 780H120V779H242V778H362V777H481V775H500V774H520V773H540V772H560V771H580V770H600V769H620V768H640V767H660V766H680V765H700V764H756V763H809V762H863V761H919V760H969V759H1024V763H969V764H919V765H863V766H809V767H756V768H700V769H680V770H660V771H640V772H620V773H600V774H580V775H560V776H540V777H520V778H500V779H481V780H362V781H242V782H120V783H0Z"/>
+  </g>
+
+  <g id="stage-label" font-size="16">
+    <path d="M810 560H911V581H810Z" fill="#0b8b91"/>
+    <text x="828" y="575" fill="#eef5f3" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" data-ocr="STAGE 07">STAGE 07</text>
+  </g>
+</svg>

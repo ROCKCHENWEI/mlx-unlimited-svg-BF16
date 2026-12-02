@@ -1,0 +1,81 @@
+{
+  "case": "04-path-flow",
+  "stats": {
+    "prompt_tokens": 1060,
+    "visual_tokens": 1057,
+    "visual_placeholders": 1057,
+    "vision_applied": true,
+    "generated_tokens": 652,
+    "vision_sec": 0.45590175001416355,
+    "prefill_sec": 0.13735208299476653,
+    "ttft_sec": 0.6138429170241579,
+    "decode_sec": 2.301120665972121,
+    "total_sec": 2.91498037497513,
+    "prefill_tok_per_sec": 7717.392972048256,
+    "decode_tok_per_sec": 282.90563360134854,
+    "peak_mlx_bytes": 13384191492,
+    "quantization": "bf16",
+    "stop_reason": "eos",
+    "max_new_tokens": 30000,
+    "effective_max_new_tokens": 30000,
+    "context_limit": 32768,
+    "weight_sha256": "50b172bc0f6537cb5c941f3fd0e449e0a96758f2dafde79d42799c648f818cdc",
+    "model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+    "runtime_version": "0.2.0",
+    "mlx_version": "0.32.5",
+    "valid_xml": true,
+    "image_sha256": "094a8fb4f9609a27d150d8927590f05fbcc9dfa641b377cba2ed5844b319f893",
+    "wall_generate_sec": 2.9616360000218265,
+    "process_load_sec": 2.684526375029236,
+    "network": "macOS sandbox deny network",
+    "name": "04-path-flow.png",
+    "run": 0
+  },
+  "svg_sha256": "9e22417659a01db198380af8248b48a1a8200fefa1d579e6b1cc28fa7991a5c4",
+  "structure": {
+    "view_box": "0 0 1024 1024",
+    "elements": {
+      "g": 10,
+      "path": 9,
+      "svg": 1,
+      "text": 6
+    },
+    "named_groups": [
+      "background",
+      "processing-flow",
+      "feedback-flow",
+      "trace-flow",
+      "input-stage",
+      "trace-stage",
+      "export-stage",
+      "retry-stage",
+      "stage-labels",
+      "flow-labels"
+    ],
+    "text": [
+      "INPUT",
+      "TRACE",
+      "EXPORT",
+      "RETRY",
+      "FEEDBACK",
+      "FAIL"
+    ],
+    "literal_paints": [
+      "#008f99",
+      "#0c8e94",
+      "#102b43",
+      "#1a8990",
+      "#557bac",
+      "#f17c65",
+      "#f5f1df",
+      "#f7f1dc",
+      "#fff"
+    ],
+    "explicit_opacity_attributes": {},
+    "unresolved_local_refs": []
+  },
+  "render_alpha_extrema": [
+    0,
+    255
+  ]
+}

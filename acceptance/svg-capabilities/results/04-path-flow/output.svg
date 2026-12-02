@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path fill="#f7f1dc" d="M0 224H1024V800H0Z"/>
+  </g>
+
+  <g id="processing-flow" fill="#102b43">
+    <path d="M257 348H363V342L380 350 363 358V352H257Z"/>
+    <path d="M614 348H720V342L737 350 720 358V352H614Z"/>
+  </g>
+
+  <g id="feedback-flow" fill="#0c8e94">
+    <path d="M766 397H771V514H153V415H145L153 398 162 415H156V510H766Z"/>
+  </g>
+
+  <g id="trace-flow">
+    <path fill="#f17c65" d="M510 398H515V603H522L512 621 503 603H510Z"/>
+  </g>
+
+  <g id="input-stage">
+    <path fill="#1a8990" d="M75 311H236Q249 311 249 324V377Q249 390 236 390H75Q62 390 62 377V324Q62 311 75 311Z"/>
+  </g>
+
+  <g id="trace-stage">
+    <path fill="#557bac" d="M432 311H593Q606 311 606 324V377Q606 390 593 390H432Q419 390 419 377V324Q419 311 432 311Z"/>
+  </g>
+
+  <g id="export-stage">
+    <path fill="#1a8990" d="M789 311H950Q963 311 963 324V377Q963 390 950 390H789Q776 390 776 377V324Q776 311 789 311Z"/>
+  </g>
+
+  <g id="retry-stage">
+    <path fill="#f17c65" stroke="#fff" stroke-width="1" d="M432 626H593Q606 626 606 639V692Q606 706 593 706H432Q419 706 419 692V639Q419 626 432 626Z"/>
+  </g>
+
+  <g id="stage-labels" fill="#f5f1df" font-family="Arial, Helvetica, sans-serif" font-size="29" font-weight="400" text-anchor="middle">
+    <text x="155" y="362" data-ocr="INPUT">INPUT</text>
+    <text x="512" y="362" data-ocr="TRACE">TRACE</text>
+    <text x="869" y="362" data-ocr="EXPORT">EXPORT</text>
+    <text x="512" y="677" data-ocr="RETRY">RETRY</text>
+  </g>
+
+  <g id="flow-labels" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400">
+    <text x="635" y="554" fill="#008f99" data-ocr="FEEDBACK">FEEDBACK</text>
+    <text x="562" y="612" fill="#f17c65" data-ocr="FAIL">FAIL</text>
+  </g>
+</svg>

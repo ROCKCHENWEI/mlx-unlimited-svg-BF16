@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="banner-gradient" x1="123" y1="512" x2="901" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2b6ba2"/>
+      <stop offset="1" stop-color="#d18a85"/>
+    </linearGradient>
+    <radialGradient id="emblem-gradient" cx="512" cy="512" r="168" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f5d5a5"/>
+      <stop offset="0.5" stop-color="#f0a17b"/>
+      <stop offset="1" stop-color="#e96149"/>
+    </radialGradient>
+  </defs>
+  <g id="background">
+    <path fill="#162b42" d="M0 224H1024V800H0Z"/>
+  </g>
+  <g id="gradient-banner">
+    <path fill="url(#banner-gradient)" d="M123 318H901V707H123Z"/>
+  </g>
+  <g id="circular-emblem">
+    <path fill="url(#emblem-gradient)" d="M512 347A168 168 0 1 1 512 680 168 168 0 1 1 512 347Z"/>
+  </g>
+  <g id="triangle-cutout">
+    <path fill="#162b42" d="M512 400 608 564H416Z"/>
+  </g>
+  <g id="central-dot">
+    <path fill="#f5f1df" d="M512 487A20 20 0 1 1 512 527 20 20 0 1 1 512 487Z"/>
+  </g>
+</svg>

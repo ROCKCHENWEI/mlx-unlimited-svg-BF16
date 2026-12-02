@@ -1,0 +1,65 @@
+{
+  "case": "08-particle-grid",
+  "stats": {
+    "prompt_tokens": 1060,
+    "visual_tokens": 1057,
+    "visual_placeholders": 1057,
+    "vision_applied": true,
+    "generated_tokens": 771,
+    "vision_sec": 0.4544127919944003,
+    "prefill_sec": 0.13443804101552814,
+    "ttft_sec": 0.6118559999740683,
+    "decode_sec": 2.7899034589645453,
+    "total_sec": 3.4017634589690715,
+    "prefill_tok_per_sec": 7884.673058257117,
+    "decode_tok_per_sec": 275.99521321278286,
+    "peak_mlx_bytes": 13384191492,
+    "quantization": "bf16",
+    "stop_reason": "eos",
+    "max_new_tokens": 30000,
+    "effective_max_new_tokens": 30000,
+    "context_limit": 32768,
+    "weight_sha256": "50b172bc0f6537cb5c941f3fd0e449e0a96758f2dafde79d42799c648f818cdc",
+    "model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+    "runtime_version": "0.2.0",
+    "mlx_version": "0.32.5",
+    "valid_xml": true,
+    "image_sha256": "b623f4717e2b795a2e2b99a4c86b08c444ae34172e8a8715d130675017237ea0",
+    "wall_generate_sec": 3.455389374983497,
+    "process_load_sec": 2.684526375029236,
+    "network": "macOS sandbox deny network",
+    "name": "08-particle-grid.png",
+    "run": 0
+  },
+  "svg_sha256": "a7a4d15c9d84300319752cb83ef68b74da017acb0a37abd24b0bbef1ba227202",
+  "structure": {
+    "view_box": "0 0 1024 1024",
+    "elements": {
+      "defs": 1,
+      "g": 7,
+      "path": 3,
+      "svg": 1,
+      "use": 42
+    },
+    "named_groups": [
+      "background",
+      "diamond-pattern",
+      "scattered-diamond"
+    ],
+    "text": [],
+    "literal_paints": [
+      "#162b42",
+      "#1b8595",
+      "#4e79a9",
+      "#e97e65",
+      "#f5f0df",
+      "#f9c65f"
+    ],
+    "explicit_opacity_attributes": {},
+    "unresolved_local_refs": []
+  },
+  "render_alpha_extrema": [
+    0,
+    255
+  ]
+}

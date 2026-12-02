@@ -1,0 +1,80 @@
+{
+  "case": "03-animated-data",
+  "stats": {
+    "prompt_tokens": 1060,
+    "visual_tokens": 1057,
+    "visual_placeholders": 1057,
+    "vision_applied": true,
+    "generated_tokens": 489,
+    "vision_sec": 0.45926512498408556,
+    "prefill_sec": 0.1364036250161007,
+    "ttft_sec": 0.6152699590311386,
+    "decode_sec": 1.7549863330204971,
+    "total_sec": 2.3702614170033485,
+    "prefill_tok_per_sec": 7771.05447069226,
+    "decode_tok_per_sec": 278.06484347949646,
+    "peak_mlx_bytes": 13384191492,
+    "quantization": "bf16",
+    "stop_reason": "eos",
+    "max_new_tokens": 30000,
+    "effective_max_new_tokens": 30000,
+    "context_limit": 32768,
+    "weight_sha256": "50b172bc0f6537cb5c941f3fd0e449e0a96758f2dafde79d42799c648f818cdc",
+    "model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+    "runtime_version": "0.2.0",
+    "mlx_version": "0.32.5",
+    "valid_xml": true,
+    "image_sha256": "76f7a0e2ef5ca483c1daead04baa041e10efbba713c9fda630434d7a39583be8",
+    "wall_generate_sec": 2.419899082975462,
+    "process_load_sec": 2.684526375029236,
+    "network": "macOS sandbox deny network",
+    "name": "03-animated-data.png",
+    "run": 0
+  },
+  "svg_sha256": "e64fd36f659ce78617d2c944a7059bd56075279a85e920f6fbaf5c3c664fad90",
+  "structure": {
+    "view_box": "0 0 1024 1024",
+    "elements": {
+      "g": 7,
+      "path": 9,
+      "svg": 1,
+      "text": 13
+    },
+    "named_groups": [
+      "background",
+      "chart-bars",
+      "image-bars",
+      "light-bars",
+      "chart-title",
+      "row-labels",
+      "value-labels"
+    ],
+    "text": [
+      "镜头素材 · 本周进度",
+      "街景",
+      "人物",
+      "图标",
+      "灯光",
+      "86",
+      "68",
+      "57",
+      "75",
+      "34",
+      "43",
+      "72",
+      "27"
+    ],
+    "literal_paints": [
+      "#082b50",
+      "#1b8590",
+      "#5279a7",
+      "#f7f1df"
+    ],
+    "explicit_opacity_attributes": {},
+    "unresolved_local_refs": []
+  },
+  "render_alpha_extrema": [
+    0,
+    255
+  ]
+}

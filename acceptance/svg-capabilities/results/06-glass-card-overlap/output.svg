@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path fill="#ffffff" d="M0 224H1024V800H0Z"/>
+  </g>
+  <g id="rear-panel">
+    <path fill="#8fbfcd" d="M188 367H606C631 367 651 387 651 412V570C651 595 631 615 606 615H188C163 615 142 595 142 570V412C142 387 163 367 188 367Z"/>
+  </g>
+  <g id="front-panel">
+    <path fill="#f4a895" d="M415 448H828C853 448 874 469 874 494V642C874 667 853 688 828 688H415C390 688 369 667 369 642V494C369 469 390 448 415 448Z"/>
+  </g>
+  <g id="translucent-vertical-band">
+    <path fill="#e9e4a5" fill-opacity="0.7" d="M500 374H575C601 374 621 395 621 420V660C621 686 601 706 575 706H500C474 706 454 686 454 660V420C454 395 474 374 500 374Z"/>
+  </g>
+  <g id="overlapping-panels">
+    <path fill="#b88b7e" fill-opacity="0.6" d="M415 448H621V615H369V494C369 469 390 448 415 448Z"/>
+  </g>
+  <g id="band-circular-detail">
+    <path fill="#ffffff" fill-rule="evenodd" d="M559 542C559 568 538 589 512 589 486 589 466 568 466 542 466 517 486 496 512 496 538 496 559 517 559 542ZM551 542C551 521 534 504 512 504 490 504 474 521 474 542 474 564 490 581 512 581 534 581 551 564 551 542Z"/>
+  </g>
+</svg>

@@ -19,3 +19,5 @@ output.txt
 /runs/
 /acceptance/inputs/03-city.jpg
 /acceptance/inputs/official-city.svg
+
+!/acceptance/svg-capabilities/results/*/output.svg

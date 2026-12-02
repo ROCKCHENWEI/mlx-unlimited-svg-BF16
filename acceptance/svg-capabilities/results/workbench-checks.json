@@ -1,0 +1,174 @@
+[
+  {
+    "name": "01-logo-reveal",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "interlocking-rings",
+        "visible_pixels": 23700
+      },
+      {
+        "id": "triangle-emblem",
+        "visible_pixels": 11003
+      },
+      {
+        "id": "brand-name",
+        "visible_pixels": 3814
+      },
+      {
+        "id": "brand-byline",
+        "visible_pixels": 901
+      }
+    ]
+  },
+  {
+    "name": "02-kinetic-title",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "liang",
+        "visible_pixels": 7949
+      },
+      {
+        "id": "yang",
+        "visible_pixels": 7949
+      },
+      {
+        "id": "lighting-banner",
+        "visible_pixels": 34705
+      }
+    ]
+  },
+  {
+    "name": "03-animated-data",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "chart-bars",
+        "visible_pixels": 74589
+      },
+      {
+        "id": "value-labels",
+        "visible_pixels": 1533
+      }
+    ]
+  },
+  {
+    "name": "04-path-flow",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "processing-flow",
+        "visible_pixels": 1156
+      },
+      {
+        "id": "feedback-flow",
+        "visible_pixels": 3485
+      },
+      {
+        "id": "trace-flow",
+        "visible_pixels": 1216
+      }
+    ]
+  },
+  {
+    "name": "05-gradient-sweep",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "gradient-banner",
+        "visible_pixels": 302642
+      },
+      {
+        "id": "circular-emblem",
+        "visible_pixels": 104202
+      }
+    ]
+  },
+  {
+    "name": "06-glass-card-overlap",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "rear-panel",
+        "visible_pixels": 124590
+      },
+      {
+        "id": "front-panel",
+        "visible_pixels": 119484
+      },
+      {
+        "id": "translucent-vertical-band",
+        "visible_pixels": 53778
+      }
+    ]
+  },
+  {
+    "name": "07-stroke-write-on",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "spiral",
+        "visible_pixels": 27975
+      },
+      {
+        "id": "foreground-trace",
+        "visible_pixels": 2409
+      }
+    ]
+  },
+  {
+    "name": "08-particle-grid",
+    "accepted": false,
+    "error": "请在父组和子组之间选择一层"
+  },
+  {
+    "name": "09-character-rig",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "outstretched-arms",
+        "visible_pixels": 12881
+      },
+      {
+        "id": "bent-legs",
+        "visible_pixels": 13688
+      },
+      {
+        "id": "handheld-ball",
+        "visible_pixels": 12001
+      }
+    ]
+  },
+  {
+    "name": "10-city-parallax",
+    "accepted": true,
+    "warnings": [],
+    "plates": [
+      {
+        "id": "city-silhouette",
+        "visible_pixels": 192674
+      },
+      {
+        "id": "foreground-road",
+        "visible_pixels": 135042
+      },
+      {
+        "id": "rear-traffic-trails",
+        "visible_pixels": 3072
+      },
+      {
+        "id": "stage-label",
+        "visible_pixels": 2121
+      }
+    ]
+  }
+]

@@ -1,4 +1,4 @@
-"""[INPUT] 百度 BF16 本地快照与五张固定图片。
+"""[INPUT] 百度 BF16 本地快照与固定测试图片。
 [OUTPUT] 每次出图的原始文本、有效 SVG 和冷/热推理指标。
 [POS] 在独立进程中测量 M5 单张图片并保留证据。
 [PROTOCOL]: Update this header on change, then check AGENTS.md

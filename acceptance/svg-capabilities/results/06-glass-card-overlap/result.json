@@ -1,0 +1,67 @@
+{
+  "case": "06-glass-card-overlap",
+  "stats": {
+    "prompt_tokens": 1060,
+    "visual_tokens": 1057,
+    "visual_placeholders": 1057,
+    "vision_applied": true,
+    "generated_tokens": 492,
+    "vision_sec": 0.45454229100141674,
+    "prefill_sec": 0.13697583397151902,
+    "ttft_sec": 0.610876124992501,
+    "decode_sec": 1.7593174170469865,
+    "total_sec": 2.370198625023477,
+    "prefill_tok_per_sec": 7738.5913213012645,
+    "decode_tok_per_sec": 279.0855108023334,
+    "peak_mlx_bytes": 13384191492,
+    "quantization": "bf16",
+    "stop_reason": "eos",
+    "max_new_tokens": 30000,
+    "effective_max_new_tokens": 30000,
+    "context_limit": 32768,
+    "weight_sha256": "50b172bc0f6537cb5c941f3fd0e449e0a96758f2dafde79d42799c648f818cdc",
+    "model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+    "runtime_version": "0.2.0",
+    "mlx_version": "0.32.5",
+    "valid_xml": true,
+    "image_sha256": "1aa1912a967cd908a297d92005861922af40c60e89cecb41a55481f98d09dd09",
+    "wall_generate_sec": 2.4159679579897784,
+    "process_load_sec": 2.684526375029236,
+    "network": "macOS sandbox deny network",
+    "name": "06-glass-card-overlap.png",
+    "run": 0
+  },
+  "svg_sha256": "f07d7f358384fc34328794536725c8b8bf806f955a676bfd3386753eb273a579",
+  "structure": {
+    "view_box": "0 0 1024 1024",
+    "elements": {
+      "g": 6,
+      "path": 6,
+      "svg": 1
+    },
+    "named_groups": [
+      "background",
+      "rear-panel",
+      "front-panel",
+      "translucent-vertical-band",
+      "overlapping-panels",
+      "band-circular-detail"
+    ],
+    "text": [],
+    "literal_paints": [
+      "#8fbfcd",
+      "#b88b7e",
+      "#e9e4a5",
+      "#f4a895",
+      "#ffffff"
+    ],
+    "explicit_opacity_attributes": {
+      "fill-opacity": 2
+    },
+    "unresolved_local_refs": []
+  },
+  "render_alpha_extrema": [
+    0,
+    255
+  ]
+}

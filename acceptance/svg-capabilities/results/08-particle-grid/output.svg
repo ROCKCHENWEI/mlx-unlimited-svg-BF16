@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="diamond" d="M0 201 25 224 0 248-25 224Z"/>
+  </defs>
+  <g id="background">
+    <path fill="#162b42" d="M0 224H1024V800H0Z"/>
+  </g>
+  <g id="diamond-pattern">
+    <g fill="#f9c65f">
+      <use href="#diamond" x="119" y="108"/>
+      <use href="#diamond" x="512" y="108"/>
+      <use href="#diamond" x="904" y="108"/>
+      <use href="#diamond" x="413" y="201"/>
+      <use href="#diamond" x="806" y="201"/>
+      <use href="#diamond" x="315" y="285"/>
+      <use href="#diamond" x="708" y="285"/>
+      <use href="#diamond" x="218" y="370"/>
+      <use href="#diamond" x="610" y="370"/>
+      <use href="#diamond" x="119" y="465"/>
+      <use href="#diamond" x="512" y="465"/>
+      <use href="#diamond" x="904" y="465"/>
+    </g>
+    <g fill="#1b8595">
+      <use href="#diamond" x="218" y="108"/>
+      <use href="#diamond" x="610" y="108"/>
+      <use href="#diamond" x="119" y="201"/>
+      <use href="#diamond" x="512" y="201"/>
+      <use href="#diamond" x="904" y="201"/>
+      <use href="#diamond" x="413" y="285"/>
+      <use href="#diamond" x="806" y="285"/>
+      <use href="#diamond" x="708" y="370"/>
+      <use href="#diamond" x="218" y="465"/>
+      <use href="#diamond" x="610" y="465"/>
+    </g>
+    <g fill="#e97e65">
+      <use href="#diamond" x="315" y="108"/>
+      <use href="#diamond" x="708" y="108"/>
+      <use href="#diamond" x="218" y="201"/>
+      <use href="#diamond" x="610" y="201"/>
+      <use href="#diamond" x="119" y="285"/>
+      <use href="#diamond" x="904" y="285"/>
+      <use href="#diamond" x="413" y="370"/>
+      <use href="#diamond" x="806" y="370"/>
+      <use href="#diamond" x="315" y="465"/>
+      <use href="#diamond" x="708" y="465"/>
+    </g>
+    <g fill="#4e79a9">
+      <use href="#diamond" x="413" y="108"/>
+      <use href="#diamond" x="806" y="108"/>
+      <use href="#diamond" x="315" y="201"/>
+      <use href="#diamond" x="218" y="285"/>
+      <use href="#diamond" x="610" y="285"/>
+      <use href="#diamond" x="119" y="370"/>
+      <use href="#diamond" x="512" y="370"/>
+      <use href="#diamond" x="904" y="370"/>
+      <use href="#diamond" x="413" y="465"/>
+      <use href="#diamond" x="806" y="465"/>
+    </g>
+    <g id="scattered-diamond">
+      <path fill="#f5f0df" d="M512 490C523 490 531 499 531 510 531 520 523 528 512 528 501 528 492 520 492 510 492 499 501 490 512 490Z"/>
+    </g>
+  </g>
+</svg>

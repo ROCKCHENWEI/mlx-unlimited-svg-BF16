@@ -1,0 +1,47 @@
+{
+  "01-logo-reveal": {
+    "frames": 36,
+    "fps": 16,
+    "animated_groups": [
+      "interlocking-rings",
+      "triangle-emblem",
+      "brand-name",
+      "brand-byline"
+    ],
+    "translated_groups": [],
+    "pixels_changed_first_to_last": 7149,
+    "pixels_differ_from_full_last_frame": 652,
+    "max_rgb_delta_last_frame": 1
+  },
+  "03-animated-data": {
+    "frames": 36,
+    "fps": 16,
+    "animated_groups": [
+      "chart-bars",
+      "value-labels"
+    ],
+    "translated_groups": [],
+    "pixels_changed_first_to_last": 12986,
+    "pixels_differ_from_full_last_frame": 569,
+    "max_rgb_delta_last_frame": 2
+  },
+  "10-city-parallax": {
+    "frames": 36,
+    "fps": 16,
+    "animated_groups": [
+      "rear-traffic-trails",
+      "second-traffic-trail",
+      "first-traffic-trail",
+      "front-traffic-trail",
+      "bottom-traffic-trail"
+    ],
+    "translated_groups": [
+      "city-silhouette",
+      "rear-building-silhouettes",
+      "open-city-towers"
+    ],
+    "pixels_changed_first_to_last": 9759,
+    "pixels_differ_from_full_last_frame": 187,
+    "max_rgb_delta_last_frame": 1
+  }
+}

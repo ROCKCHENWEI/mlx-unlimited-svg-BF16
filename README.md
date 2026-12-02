@@ -59,6 +59,8 @@ The banner is concept art. The chart is a real end-to-end output. MultiplaneStud
 
 ## Validation and scope
 
+[10 motion-graphics challenges](acceptance/svg-capabilities/README.md) include vector group isolation, fidelity checks, original outputs, and a three-shot animation preview.
+
 ```sh
 .venv/bin/python -m pytest -q
 .venv/bin/verify-svg-weights --model model --output weight-roundtrip.json

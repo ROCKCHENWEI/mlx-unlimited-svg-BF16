@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path fill="#162b42" d="M0 224H1024V800H0Z"/>
+  </g>
+  <g id="interlocking-rings" fill="none" stroke="#ffc65f" stroke-width="12">
+    <circle cx="386" cy="442" r="100"/>
+    <circle cx="502" cy="442" r="100"/>
+    <circle cx="618" cy="442" r="100"/>
+  </g>
+  <g id="triangle-emblem">
+    <path fill="#1b8590" fill-rule="evenodd" d="M500 349 578 512H422ZM500 439A25 25 0 1 0 500 489 25 25 0 1 0 500 439Z"/>
+  </g>
+  <g id="divider">
+    <path fill="#ff7b60" d="M326 591H678V597H326Z"/>
+  </g>
+  <g id="brand-name" font-size="16">
+    <text x="346" y="660" fill="#fffdf2" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="400" textLength="312" lengthAdjust="spacingAndGlyphs" data-ocr="ORBIT STUDIO">ORBIT STUDIO</text>
+  </g>
+  <g id="brand-byline" font-size="16">
+    <text x="433" y="708" fill="#ffc65f" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" textLength="138" lengthAdjust="spacingAndGlyphs" data-ocr="MOTION / 024">MOTION / 024</text>
+  </g>
+</svg>

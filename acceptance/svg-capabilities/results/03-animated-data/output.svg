@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path fill="#f7f1df" d="M0 224H1024V800H0Z"/>
+  </g>
+  <g id="chart-bars">
+    <g id="image-bars" fill="#5279a7">
+      <path d="M187 359H791V382H187Z"/>
+      <path d="M187 462H587V485H187Z"/>
+      <path d="M187 565H426V588H187Z"/>
+      <path d="M187 668H692V691H187Z"/>
+    </g>
+    <g id="light-bars" fill="#1b8590">
+      <path d="M187 395H664V418H187Z"/>
+      <path d="M187 498H713V521H187Z"/>
+      <path d="M187 601H489V624H187Z"/>
+      <path d="M187 704H377V727H187Z"/>
+    </g>
+  </g>
+  <g id="chart-title" fill="#082b50" font-family="'SimSun','Songti SC','Noto Serif CJK SC',serif" font-size="18">
+    <text x="300" y="292" font-size="40" letter-spacing="1">镜头素材 · 本周进度</text>
+  </g>
+  <g id="row-labels" fill="#082b50" font-family="'SimSun','Songti SC','Noto Serif CJK SC',serif" font-size="28" text-anchor="middle">
+    <text x="110" y="397">街景</text>
+    <text x="110" y="500">人物</text>
+    <text x="110" y="603">图标</text>
+    <text x="110" y="696">灯光</text>
+  </g>
+  <g id="value-labels" fill="#082b50" font-family="Arial,Helvetica,sans-serif" font-size="22">
+    <text x="809" y="378">86</text>
+    <text x="683" y="415">68</text>
+    <text x="606" y="482">57</text>
+    <text x="731" y="518">75</text>
+    <text x="445" y="585">34</text>
+    <text x="508" y="621">43</text>
+    <text x="711" y="688">72</text>
+    <text x="396" y="724">27</text>
+  </g>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="orange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f17e60"/>
+      <stop offset="1" stop-color="#f17b5d"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc15b"/>
+      <stop offset="1" stop-color="#ffbd50"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b7e8b"/>
+      <stop offset="1" stop-color="#1b7e8b"/>
+    </linearGradient>
+  </defs>
+  <g id="background">
+    <path fill="#152a42" d="M0 224H1024V800H0Z"/>
+  </g>
+  <g id="score-badge" font-size="16">
+    <rect x="72" y="286" width="92" height="52" rx="16" fill="url(#orange)"/>
+    <text x="99" y="324" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="400">07</text>
+  </g>
+  <g id="score-labels" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif" font-size="82" font-weight="400">
+    <g id="liang">
+      <text x="89" y="454" fill="#f5f5f2">城</text>
+      <text x="188" y="454" fill="#f5f5f2">市</text>
+      <text x="285" y="454" fill="url(#gold)">灯</text>
+      <text x="365" y="454" fill="url(#gold)">光</text>
+    </g>
+    <g id="yang">
+      <text x="89" y="585" fill="#f5f5f2">城</text>
+      <text x="188" y="585" fill="#f5f5f2">市</text>
+      <text x="285" y="585" fill="url(#gold)">灯</text>
+      <text x="365" y="585" fill="url(#gold)">光</text>
+    </g>
+  </g>
+  <g id="lighting-banner" font-size="16">
+    <path fill="url(#green)" d="M54 704 978 688V721L54 741Z"/>
+    <text x="683" y="660" fill="#f5f5f2" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400">URBAN LIGHTS / ACT 07</text>
+  </g>
+</svg>
