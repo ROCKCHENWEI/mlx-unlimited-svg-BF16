@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="rear-clip">
+      <rect x="94" y="288" width="490" height="308" rx="50"/>
+    </clipPath>
+  </defs>
+  <g id="background">
+    <path fill="#fff" d="M0 212H1024V812H0Z"/>
+  </g>
+  <g id="rear-panel">
+    <rect x="94" y="288" width="490" height="308" rx="50" fill="#cce7ff"/>
+  </g>
+  <g id="rear-panel-mark">
+    <rect x="136" y="328" width="72" height="6" rx="3" fill="#fff" opacity="0.5"/>
+  </g>
+  <g id="front-panel">
+    <rect x="423" y="420" width="481" height="290" rx="50" fill="#cbb5ff"/>
+  </g>
+  <g id="overlap">
+    <rect x="423" y="420" width="158" height="177" fill="#b9a7ff" clip-path="url(#rear-clip)"/>
+  </g>
+  <g id="front-panel-mark">
+    <rect x="464" y="458" width="72" height="6" rx="3" fill="#fff" opacity="0.8"/>
+  </g>
+  <g id="rear-panel-mark">
+    <rect x="449" y="540" width="87" height="6" rx="3" fill="#fff" opacity="0.2"/>
+  </g>
+  <g id="front-panel-mark">
+    <rect x="773" y="654" width="87" height="6" rx="3" fill="#fff" opacity="0.8"/>
+  </g>
+</svg>

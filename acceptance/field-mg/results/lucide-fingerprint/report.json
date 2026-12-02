@@ -1,0 +1,16 @@
+{
+  "mode": "stroke",
+  "width": 384,
+  "height": 384,
+  "source_frame": 0,
+  "paths": 9,
+  "foreground_ratio": 0.08183458116319445,
+  "mask_source": "alpha",
+  "background": [
+    255,
+    255,
+    255
+  ],
+  "order": "top_to_bottom",
+  "stroke_opacity": "opaque"
+}

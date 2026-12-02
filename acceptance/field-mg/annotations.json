@@ -1,0 +1,20 @@
+{
+  "glass-alpha-handoff": {
+    "mode": "glass",
+    "cards": [
+      {"box": [47, 38, 291, 192], "sample": [121, 100], "radius": 23},
+      {"box": [211, 103, 453, 249], "sample": [337, 167], "radius": 26}
+    ]
+  },
+  "opus-glass": {
+    "mode": "glass",
+    "cards": [
+      {"box": [94, 58, 245, 194], "sample": [124, 153], "radius": 11, "opacity": 0.34},
+      {"box": [266, 49, 372, 149], "sample": [279, 76], "radius": 10, "opacity": 0.42},
+      {"box": [263, 143, 382, 230], "sample": [362, 216], "radius": 11, "opacity": 0.48}
+    ]
+  },
+  "lucide-route": {"mode": "stroke"},
+  "lucide-fingerprint": {"mode": "stroke"},
+  "lucide-workflow": {"mode": "stroke"}
+}

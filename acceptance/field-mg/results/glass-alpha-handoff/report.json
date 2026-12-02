@@ -1,0 +1,40 @@
+{
+  "mode": "glass",
+  "width": 512,
+  "height": 300,
+  "source_frame": 0,
+  "cards": [
+    {
+      "box": [
+        47,
+        38,
+        291,
+        192
+      ],
+      "rgb": [
+        112,
+        186,
+        255
+      ],
+      "opacity": 0.3607843137254902,
+      "opacity_source": "measured_rgba",
+      "radius": 23
+    },
+    {
+      "box": [
+        211,
+        103,
+        453,
+        249
+      ],
+      "rgb": [
+        160,
+        130,
+        255
+      ],
+      "opacity": 0.5450980392156862,
+      "opacity_source": "measured_rgba",
+      "radius": 26
+    }
+  ]
+}

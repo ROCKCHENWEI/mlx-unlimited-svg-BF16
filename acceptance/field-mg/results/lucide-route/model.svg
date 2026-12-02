@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="background">
+    <path fill="#edf4f8" d="M0 0H1024V1024H0Z"/>
+  </g>
+  <g id="connecting-pipe">
+    <path fill="#192f4d" d="M427 296H667C732 296 785 349 785 413 785 478 732 530 667 530H357C310 530 273 567 273 613 273 658 310 695 357 695H597V728H357C291 728 239 676 239 613 239 548 291 495 357 495H667C713 495 751 459 751 413 751 367 713 331 667 331H427Z"/>
+  </g>
+  <g id="upper-terminal">
+    <path fill="#192f4d" fill-rule="evenodd" d="M444 313A102 102 0 1 1 239 313 102 102 0 1 1 444 313ZM410 313A69 69 0 1 0 273 313 69 69 0 1 0 410 313Z"/>
+  </g>
+  <g id="lower-terminal">
+    <path fill="#192f4d" fill-rule="evenodd" d="M785 711A102 102 0 1 1 580 711 102 102 0 1 1 785 711ZM751 711A69 69 0 1 0 614 711 69 69 0 1 0 751 711Z"/>
+  </g>
+</svg>

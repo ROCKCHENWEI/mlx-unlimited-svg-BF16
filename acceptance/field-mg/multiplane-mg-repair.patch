@@ -1,0 +1,756 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index a728b8f..5100afc 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -4,7 +4,7 @@ Three.js 0.187.0 + Vite 8.4.0 + Node.js 24 + SQLite + fflate 0.8.3 + resvg 2.6.2
+ 
+ | 目录 | 职责 |
+ | --- | --- |
+-| core/ | 校验工程并持久化命令；独立运行本机矢量任务并归档画片。 |
++| core/ | 校验工程并持久化命令；独立运行矢量任务和 CPU 素材修复并归档画片。 |
+ | engine/ | 绘制原创画片，在同一场景生成成片、分层机位和离屏帧。 |
+ | ui/ | 编辑图层、灯光、时间线与 FX 节点，预览并采用模型画片。 |
+ | docs/ | 保存原片分析、示例成片、FX 开发计划，以及 SVG 内容生成方案与合成实测。 |
+diff --git a/README.md b/README.md
+index 5ecadb3..0088e0e 100644
+--- a/README.md
++++ b/README.md
+@@ -23,6 +23,15 @@ npm run dev
+ 
+ 画片采用后随工程 JSON 保存。原始 SVG、来源图片、推理统计及所选 PNG 存在该任务的本机归档中。换机时可另存 SVG 原稿。默认使用本机已验收的百度 BF16 权重和 MLX 运行环境。生成取消、失败或重试均保留当前镜头。[部署位置、接口与归档](core/AGENTS.md#本机矢量任务)
+ 
++## 修复 MG 素材
++
++从「场景图层 → ＋ → 修复 MG 素材」选择图片。修复在本机 CPU 上运行，读取 PNG、JPEG 或 WebP 的第一帧。支持 8–4096 像素的边长和最多 9 MiB 的文件。
++
++- **玻璃卡片**　从后向前拖出每张卡的边框，在纯色、未交叠的内部点一次取色。5×5 像素的取样区要避开其他卡片。可调圆角，最多处理 8 张。带 alpha 的原图可直接测量透明度。使用压平的图片时填写估计透明度，并对照动图检查颜色。可将全部卡片作为独立的透明 PNG 画片一次加入镜头。
++- **描边**　从线稿提取开放中心线，动画按位置顺序逐段显示。阈值可设为 1–255，留空使用 64。可下载带路径的 SVG、WebP 动效和修复报告。
++
++安装支持 `mlx_unlimited_svg.mg_repair` 的本地 Python 包。工作台默认与本机模型共用 Python 环境；也可设置 `MLX_MG_REPAIR_PYTHON` 指向已安装该包的 Python 解释器。只做这两项修复时无需下载模型权重。[修复接口与归档](core/AGENTS.md#mg-修复候选)
++
+ ## 制作镜头
+ 
+ 1. 点击顶部工程名，可新建空镜头、载入城堡示例、导入 JSON，或调整画幅、帧率与摄影机。新建及载入前可先从“导出”保存当前工程。
+diff --git a/core/AGENTS.md b/core/AGENTS.md
+index c89ce55..a369029 100644
+--- a/core/AGENTS.md
++++ b/core/AGENTS.md
+@@ -5,7 +5,9 @@
+ - `fx-graph.js` 定义端口、参数、上游路径和粒子槽位。模型、舞台和检查器共用。
+ - `model.js` 定义工程字段、示例、命令和取时。每次提交先校验完整工程。
+ - `server.js` 校验本机来源，分发工程与矢量请求。SQLite 按修订号提交。
+-- `svg-jobs.js` 保存每次临摹的原图和状态。共用任务库的服务串行调用模型。
++- `svg-jobs.js` 校验两类入口的底稿，保存临摹状态。共用任务库的服务串行调用模型。
++- `mg-repair.js` 调用本机 CPU 修复命令，验证并归档动画、SVG 和玻璃卡画片。
++- `mg-repair.test.js` 检查修复来源、参数、失败隔离、下载和版本化采用。
+ - `svg-worker.js` 调用本机 BF16 程序，核对权重与输入摘要，归档 SVG 与 PNG。
+ - `svg-vector.js` 限定静态 SVG、解析绘制组并保留画板、引用与祖先变换。
+ - `svg-jobs.test.js` 用两个回环服务检验排队、取消、重试、权重核对与原子采用。
+@@ -135,3 +137,13 @@ macOS 默认从 `~/Documents/Model/Unlimited-SVG-M5/runtime/.venv/bin/mlx-unlimi
+ 渲染在独立进程中进行。仅接受限定的静态图形、样式和文档内引用。外链、脚本、事件属性、XML 外部实体或引用循环会终止任务。缺少本地定义时保留静态渲染结果，在对照页列出引用名。整幅和分组画片共享 SVG 画板。同次选择若同时包含父子组，或子组共用祖先蒙版、滤镜、透明度，改选父组或采用整幅。内联样式与样式表均参与检查。复杂 CSS 选择器按末项保守检查。背景混合需要整幅采用。图形可采用的样式范围由 `svg-vector.js` 限定，原始字节单独保留。
+ 
+ 同一个任务库最多排队 16 项，按提交顺序运行一项。每次最多导出 32 个组。工程仍受 24 MiB 总量限制。默认 CLI 先合成原图透明像素到白底，因此导入带 alpha 的图标需要在预览中核对背景。
++
++## MG 修复候选
++
++`POST /api/mg/repairs` 接受 `{name,src,spec}`，其中 `src` 是栅格图 data URL。工作台将图片和参数写入独立目录，然后调用已安装的 `python -m mlx_unlimited_svg.mg_repair`。macOS 运行时禁止子进程联网。返回 201 后，用 `GET /api/mg/repairs/<id>/preview` 查看 WebP 动图，`svg` 和 `report` 分别下载修复原稿和报告。
++
++玻璃模式使用 `{"mode":"glass","cards":[{"box":[20,20,160,115],"sample":[60,55],"radius":16}]}`。坐标基于 EXIF 校正后的原图，右边界与下边界不包含在框内。数组顺序由后向前。压平图片可提供卡片的 `opacity` 估值，数值须能量化为 1–254。颜色与透明度估计需要核对。玻璃模式的 `plates` 接口返回同画板、稳定 ID 的 PNG 图层。用带修订号的批命令预演并采用；失败及取消仅影响本次候选。
++
++描边模式使用 `{"mode":"stroke","threshold":64}`。阈值可省略。SVG 保存开放中心线。重建的笔画次序按画面位置排列。
++
++每次处理保存至 `<工程数据库文件>.mg-repairs/<任务 ID>/`，包含初始图片、参数、新生成的 `result/` 和完成标记。HTTP 仅向已完成的候选开放下载。此目录与原有矢量任务库、工程库分开。
+diff --git a/core/mg-repair.js b/core/mg-repair.js
+new file mode 100644
+index 0000000..e426552
+--- /dev/null
++++ b/core/mg-repair.js
+@@ -0,0 +1,154 @@
++/**
++ * [INPUT]: 本机底稿、按原图像素描述的玻璃卡或笔画参数、已安装的 Python 修复命令。
++ * [OUTPUT]: 完整候选的动图、可下载的 SVG、报告及玻璃卡 PNG 图层。
++ * [POS]: 回环工程服务的 CPU 修复入口。候选归档独立于 SQLite 镜头修订。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++import {execFile} from 'node:child_process';
++import {promisify} from 'node:util';
++import {createHash,randomUUID} from 'node:crypto';
++import {createReadStream,existsSync,lstatSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
++import {homedir} from 'node:os';
++import {DOMParser} from '@xmldom/xmldom';
++import {join} from 'node:path';
++import {parseImageUpload} from './svg-jobs.js';
++
++const execute=promisify(execFile);
++const mb=1024*1024;
++const bad=(message,status=400)=>Object.assign(new Error(message),{status});
++const extensions={png:'png',jpeg:'jpg',webp:'webp'};
++const plateName=i=>'plate-'+String(i+1).padStart(2,'0')+'.png';
++function keys(obj,allowed){
++  return obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).every(k=>allowed.includes(k));
++}
++function checkedSpec(spec){
++  if(spec?.mode==='stroke'&&keys(spec,['mode','threshold'])){
++    if(spec.threshold===undefined||Number.isInteger(spec.threshold)&&spec.threshold>=1&&spec.threshold<=255)return spec;
++    throw bad('阈值须为 1–255 的整数');
++  }
++  if(spec?.mode!=='glass'||!keys(spec,['mode','cards'])||!Array.isArray(spec.cards)||!spec.cards.length||spec.cards.length>8)throw bad('请选择 1–8 张玻璃卡或使用描边模式');
++  const pixels=(points,n)=>Array.isArray(points)&&points.length===n&&points.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=16384);
++  for(const card of spec.cards){
++    if(!keys(card,['box','sample','radius','opacity'])||!pixels(card.box,4)||!pixels(card.sample,2))throw bad('卡片边框或取色点无效');
++    const [x0,y0,x1,y1]=card.box,[x,y]=card.sample;
++    if(x1-x0<8||y1-y0<8)throw bad('卡片的宽与高至少为 8 像素');
++    if(x<x0+2||x>=x1-2||y<y0+2||y>=y1-2)throw bad('5×5 取色区域需在卡片内部');
++    if(!Number.isFinite(card.radius)||card.radius<0||card.radius>Math.min(x1-x0,y1-y0)/2)throw bad('圆角半径应介于 0 和短边的一半');
++    if(card.opacity!==undefined&&(!Number.isFinite(card.opacity)||card.opacity*255<=.5||card.opacity*255>254.5))throw bad('透明度估值应量化为 1–254 之间的 alpha');
++  }
++  for(const card of spec.cards){
++    const [x,y]=card.sample;
++    if(spec.cards.some(other=>other!==card&&x>=other.box[0]-2&&x<other.box[2]+2&&y>=other.box[1]-2&&y<other.box[3]+2))throw bad('5×5 取色区域不得接触其他卡片');
++  }
++  return spec;
++}
++function regular(file,limit){
++  let stat;
++  try{stat=lstatSync(file);}catch{throw bad('修复输出不完整',422);}
++  if(!stat.isFile()||!stat.size||stat.size>limit)throw bad('修复输出无效或超过容量',422);
++  return stat.size;
++}
++function validateArtifacts(out,report,spec,sourceWidth,sourceHeight){
++  const w=report.width,h=report.height;
++  if(report.mode!==spec.mode||!(w===sourceWidth&&h===sourceHeight||w===sourceHeight&&h===sourceWidth))throw bad('报告画板与原图不符',422);
++  // 文档只作附件交付。预览采用 Python 生成的动画，不执行 SVG 内容。
++  const raw=readFileSync(join(out,'repair.svg'),'utf8');
++  if(/<!\s*(?:DOCTYPE|ENTITY)/i.test(raw))throw bad('SVG 含外部声明',422);
++  let doc;
++  try{doc=new DOMParser({onError(){throw new Error();}}).parseFromString(raw,'image/svg+xml');}
++  catch{throw bad('SVG XML 不完整',422);}
++  if(doc.documentElement?.localName!=='svg'||Number(doc.documentElement.getAttribute('width'))!==w||Number(doc.documentElement.getAttribute('height'))!==h)throw bad('SVG 画板与报告不符',422);
++  const preview=readFileSync(join(out,'preview.webp'));
++  const tag=(i)=>preview.toString('ascii',i,i+4);
++  if(preview.length<30||tag(0)!=='RIFF'||tag(8)!=='WEBP'||preview.readUInt32LE(4)+8!==preview.length)throw bad('WebP 预览不完整',422);
++  let i=12,frames=0;
++  while(i+8<=preview.length){
++    const size=preview.readUInt32LE(i+4);
++    if(i+8+size>preview.length)break;
++    if(tag(i)==='ANMF'&&size>=24)frames++;
++    i+=8+size+(size%2);
++  }
++  if(i!==preview.length||frames<2)throw bad('WebP 缺少动画帧',422);
++  if(spec.mode==='stroke'){
++    if(!Number.isSafeInteger(report.paths)||report.paths<1)throw bad('报告缺少中心线数量',422);
++    return;
++  }
++  if(report.cards?.length!==spec.cards.length)throw bad('卡片数量与报告不符',422);
++  for(let index=0;index<spec.cards.length;index++){
++    const file=join(out,plateName(index));regular(file,16*mb);
++    const data=readFileSync(file);
++    if(data.length<33||!data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||data.toString('ascii',12,16)!=='IHDR'||
++       data.readUInt32BE(16)!==w||data.readUInt32BE(20)!==h||![4,6].includes(data[25]))throw bad('透明 PNG 画片与报告画板不符',422);
++  }
++}
++function sendFile(res,file,mime,limit,download){
++  const size=regular(file,limit);
++  res.writeHead(200,{'Content-Type':mime,'Content-Length':size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
++    'Content-Security-Policy':"sandbox; default-src 'none'; base-uri 'none'",...(download?{'Content-Disposition':'attachment; filename="'+download+'"'}:{})});
++  const stream=createReadStream(file);stream.on('error',()=>res.destroy());res.once('close',()=>stream.destroy());stream.pipe(res);
++}
++export function createMgRepair(file,python=process.env.MLX_MG_REPAIR_PYTHON??join(homedir(),'Documents','Model','Unlimited-SVG-M5','runtime','.venv','bin','python')){
++  const archive=file+'.mg-repairs',active=new Set();
++  async function generate(input,res){
++    if(res.destroyed)throw bad('请求已取消',409);
++    if(!keys(input,['name','src','spec']))throw bad('请求只接受文件名、底稿和修复参数');
++    const spec=checkedSpec(input.spec);
++    const {image,name,mime,width,height}=parseImageUpload({name:input.name,src:input.src});
++    if(Math.min(width,height)<8||Math.max(width,height)>4096)throw bad('底稿边长须在 8–4096 像素之间');
++    if(active.size>=2)throw bad('已有两次修复正在运行，请稍后重试',429);
++    if(!existsSync(python))throw bad('Python 修复环境不可用，请检查 MLX_MG_REPAIR_PYTHON',503);
++    const id=randomUUID(),dir=join(archive,id),source='reference.'+extensions[mime],out=join(dir,'result');
++    mkdirSync(dir,{recursive:true,mode:0o700});
++    writeFileSync(join(dir,source),image,{mode:0o600});
++    writeFileSync(join(dir,'spec.json'),JSON.stringify(spec,null,2),{mode:0o600});
++    const control=new AbortController(),abort=()=>control.abort();
++    active.add(control);res.once('close',abort);
++    try{
++      const args=['-m','mlx_unlimited_svg.mg_repair','--input',source,'--spec','spec.json','--output','result'];
++      const sandbox=process.platform==='darwin';
++      try{
++        await execute(sandbox?'/usr/bin/sandbox-exec':python,sandbox?['-p','(version 1)(allow default)(deny network*)',python,...args]:args,
++          {cwd:dir,shell:false,signal:control.signal,timeout:180000,maxBuffer:128*1024,env:{...process.env,PYTHONNOUSERSITE:'1',HF_HUB_OFFLINE:'1'}});
++      }catch(error){
++        const stderr=String(error.stderr??'').trim().slice(-8192);
++        if(stderr)writeFileSync(join(dir,'error.log'),stderr,{mode:0o600});
++        if(control.signal.aborted)throw bad('修复已取消',409);
++        if(error.killed)throw bad('本次修复超时，请缩小输入',422);
++        if(error.code===2)throw bad(stderr.split('\n').at(-1)?.slice(0,280)||'输入不符合修复要求',422);
++        throw bad('无法完成本机修复。请检查已安装的 mg_repair 模块和任务日志',503);
++      }
++      regular(join(out,'report.json'),256*1024);regular(join(out,'repair.svg'),8*mb);regular(join(out,'preview.webp'),32*mb);
++      const report=JSON.parse(readFileSync(join(out,'report.json'),'utf8'));
++      validateArtifacts(out,report,spec,width,height);
++      const summary={id,name,mode:spec.mode,count:spec.mode==='glass'?spec.cards.length:report.paths,width:report.width,height:report.height,
++        sourceSha256:createHash('sha256').update(image).digest('hex'),warnings:[...new Set([report.warning,...(Array.isArray(report.warnings)?report.warnings:[])].filter(x=>typeof x==='string'&&x.length))]};
++      writeFileSync(join(dir,'ready.tmp'),JSON.stringify(summary),{mode:0o600});renameSync(join(dir,'ready.tmp'),join(dir,'ready.json'));
++      return summary;
++    }finally{active.delete(control);res.off('close',abort);}
++  }
++  async function handle(req,res,path,readBody,reply){
++    try{
++      if(req.method==='POST'&&path==='/api/mg/repairs'){
++        if((req.headers['content-type']??'').split(';')[0].trim().toLowerCase()!=='application/json')throw bad('请求须使用 application/json',415);
++        return reply(res,201,await generate(await readBody(req),res));
++      }
++      const match=/^\/api\/mg\/repairs\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\/(svg|preview|report|plates)$/.exec(path);
++      if(req.method!=='GET'||!match)throw bad('未知 MG 修复接口',404);
++      const [,id,action]=match,dir=join(archive,id),out=join(dir,'result'),ready=join(dir,'ready.json');
++      if(!existsSync(ready))throw bad('没有可用的修复结果',404);
++      if(action==='svg')return sendFile(res,join(out,'repair.svg'),'application/octet-stream',8*mb,'repair.svg');
++      if(action==='preview')return sendFile(res,join(out,'preview.webp'),'image/webp',32*mb);
++      if(action==='report')return sendFile(res,join(out,'report.json'),'application/json; charset=utf-8',256*1024,'report.json');
++      const summary=JSON.parse(readFileSync(ready,'utf8'));
++      if(summary.mode!=='glass')throw bad('此结果请下载 SVG 使用描边动画',409);
++      let bytes=0;
++      const layers=Array.from({length:summary.count},(_,i)=>{
++        const f=join(out,plateName(i)),size=regular(f,16*mb);
++        if(size>=9*mb||(bytes+=size)>17*mb)throw bad('画片超出工程容量，请下载 SVG 使用',413);
++        return {kind:'image',id:'repair-'+id+'-'+(i+1),name:summary.name.slice(0,104)+' · 卡片 '+(i+1),src:'data:image/png;base64,'+readFileSync(f).toString('base64')};
++      });
++      return reply(res,200,{layers});
++    }catch(error){if(!res.destroyed&&!res.headersSent)reply(res,error.status||(error instanceof RangeError?413:400),{error:error.status?error.message:'无法读取修复请求或结果'});}
++  }
++  return {handle,close(){for(const controller of active)controller.abort();}};
++}
+diff --git a/core/mg-repair.test.js b/core/mg-repair.test.js
+new file mode 100644
+index 0000000..862344d
+--- /dev/null
++++ b/core/mg-repair.test.js
+@@ -0,0 +1,60 @@
++/**
++ * [INPUT]: 临时数据库、PNG 底稿及返回可控结果的本机修复程序。
++ * [OUTPUT]: 验证同源限制、失败隔离、下载和整批采用。
++ * [POS]: 工程服务与 MG 修复命令之间的契约测试。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {createServer} from 'node:http';
++import {mkdtempSync,writeFileSync,rmSync,readdirSync} from 'node:fs';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {createApi} from './server.js';
++
++const png='iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJ0lEQVR4nGP8tshuAQMeEHhl9zl88kwMFAKmUQMYBj4MRsEoAIUAALOeBTSO3dx2AAAAAElFTkSuQmCC';
++test('玻璃修复有独立归档，错误和预览不会写入镜头，画片按原顺序原子采用',async t=>{
++  const dir=mkdtempSync(join(tmpdir(),'multiplane-repair-test-')),file=join(dir,'test.sqlite');
++  const cli=join(dir,'python');
++  writeFileSync(cli,'#!'+process.execPath+'\n'+
++    "const fs=require('node:fs');const a=process.argv.slice(2);const s=JSON.parse(fs.readFileSync(a[a.indexOf('--spec')+1]));const out=a[a.indexOf('--output')+1];if(s.mode==='stroke'&&s.threshold===2){process.stderr.write('未找到连通笔画');process.exit(2)};fs.mkdirSync(out);"+
++    "fs.writeFileSync(out+'/report.json',JSON.stringify({mode:s.mode,width:16,height:16,cards:s.cards,paths:1,warnings:[]}));fs.writeFileSync(out+'/repair.svg','<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"/>');"+
++    "fs.writeFileSync(out+'/preview.webp',Buffer.from('524946468400000057454250565038580a000000020000000f00000f0000414e494d06000000000000000000414e4d46280000000000000000000f00000f0000320000025650384c0f0000002f0fc003000710fd8ffe0722a2ff0100414e4d46280000000000000000000f00000f0000320000005650384c0f0000002f0fc003000710d1fffe0722a2ff0100','hex'));"+
++    "if(s.mode==='stroke'&&s.threshold===3)fs.writeFileSync(out+'/preview.webp','RIFF bad headers');"+
++    "for(const [i] of (s.cards||[]).entries())fs.writeFileSync(out+'/plate-'+String(i+1).padStart(2,'0')+'.png',Buffer.from('"+png+"','base64'));",{mode:0o700});
++  const api=createApi(file,{repairPython:cli}),srv=createServer((req,res)=>api.handle(req,res,()=>res.writeHead(404).end()));
++  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
++  t.after(async()=>{api.close();await new Promise(r=>srv.close(r));rmSync(dir,{recursive:true,force:true});});
++  const base='http://127.0.0.1:'+srv.address().port;
++  const request=(path,data,headers={})=>fetch(base+path,data===undefined?{headers}:{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(data)});
++  const route='/api/mg/repairs',src='data:image/png;base64,'+png;
++  const card={box:[0,0,8,8],sample:[3,3],radius:0};
++  const post=(spec,headers)=>request(route,{name:'玻璃.png',src,spec},headers);
++  assert.equal((await post({mode:'glass',cards:[card]},{origin:'https://outside.invalid'})).status,403);
++  assert.equal((await post({mode:'glass',cards:[]})).status,400);
++  assert.equal((await post({mode:'stroke',threshold:256})).status,400);
++  assert.equal((await post({mode:'stroke',threshold:0})).status,400);
++  assert.equal((await post({mode:'glass',cards:[{...card,opacity:1}]})).status,400);
++  assert.equal((await post({mode:'stroke',output:'/tmp/file'})).status,400);
++  const failed=await post({mode:'stroke',threshold:2});assert.equal(failed.status,422);assert.match((await failed.json()).error,/连通笔画/);
++  const invalidId=readdirSync(file+'.mg-repairs')[0];
++  assert.equal((await request(route+'/'+invalidId+'/svg')).status,404);
++  const broken=await post({mode:'stroke',threshold:3});assert.equal(broken.status,422);assert.match((await broken.json()).error,/WebP/);
++  const success=await post({mode:'glass',cards:[card,{box:[8,0,16,8],sample:[10,3],radius:0,opacity:.5}]});
++  assert.equal(success.status,201);const data=await success.json();assert.equal(data.count,2);
++  const root=route+'/'+data.id;
++  const preview=await request(root+'/preview');assert.equal(preview.headers.get('content-type'),'image/webp');
++  const original=await request(root+'/svg');assert.match(original.headers.get('content-disposition'),/attachment/);
++  assert.match(await original.text(),/<svg/);
++  assert.equal((await request(root+'/report')).status,200);
++  const {layers}=await (await request(root+'/plates')).json();assert.equal(layers.length,2);
++  assert.notEqual(layers[0].id,layers[1].id);assert.equal(layers[0].src,src);
++  const state=await (await request('/api/state')).json();assert.equal(state.revision,0);
++  const command={op:'batch',commands:layers.map(layer=>({op:'layer.add',layer}))};
++  assert.equal((await request('/api/command',{command,revision:0,dryRun:true})).status,200);
++  assert.equal((await request('/api/command',{command,revision:0})).status,200);
++  assert.equal((await request('/api/command',{command,revision:0})).status,409);
++  const stroke=await (await post({mode:'stroke'})).json();
++  assert.equal((await request(route+'/'+stroke.id+'/plates')).status,409);
++  assert.equal((await (await request('/api/state')).json()).revision,1);
++});
+diff --git a/core/server.js b/core/server.js
+index 075af54..a71757c 100644
+--- a/core/server.js
++++ b/core/server.js
+@@ -1,5 +1,5 @@
+ /**
+- * [INPUT]: Node HTTP 请求、SQLite 文件、工程命令和矢量任务队列。
++ * [INPUT]: Node HTTP 请求、SQLite 文件、工程命令、矢量任务队列和 CPU 修复程序。
+  * [OUTPUT]: Vite 开发及预览中间件、工程快照与修订事件。
+  * [POS]: 网页和本机 agent 共用的单工程服务端。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+@@ -12,6 +12,7 @@ import {homedir} from 'node:os';
+ import {applyCommand,demoProject,loadProject} from './model.js';
+ 
+ import {createSvgJobs} from './svg-jobs.js';
++import {createMgRepair} from './mg-repair.js';
+ 
+ const maxBytes=24*1024*1024;
+ const localAddresses=new Set(['127.0.0.1','::1','::ffff:127.0.0.1']);
+@@ -50,6 +51,7 @@ async function body(req) {
+ 
+ export function createApi(file,svgOptions) {
+   const svg=createSvgJobs(file,svgOptions);
++  const repair=createMgRepair(file,svgOptions?.repairPython);
+   mkdirSync(dirname(file),{recursive:true,mode:0o700});
+   const fresh=!existsSync(file);
+   const db=new DatabaseSync(file);
+@@ -88,13 +90,14 @@ export function createApi(file,svgOptions) {
+     if (closed) return;
+     closed=true;clearInterval(timer);
+     for (const client of clients) client.end();
+-    clients.clear();svg.close();db.close();
++    clients.clear();svg.close();repair.close();db.close();
+   }
+   async function handle(req,res,next) {
+     const path=(req.url??'').split('?')[0];
+     if (!path.startsWith('/api/')) return next();
+     if (!allowLocal(req)) return reply(res,403,{error:'仅接受本机同源请求'});
+     try {
++      if (path.startsWith('/api/mg/')) return await repair.handle(req,res,path,body,reply);
+       if (path.startsWith('/api/svg/')) return await svg.handle(req,res,path,body,reply);
+       if (req.method==='GET' && path==='/api/state') {
+         res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+diff --git a/core/svg-jobs.js b/core/svg-jobs.js
+index adbc8cb..934f2ca 100644
+--- a/core/svg-jobs.js
++++ b/core/svg-jobs.js
+@@ -1,6 +1,6 @@
+ /**
+  * [INPUT]: 受回环限制的 HTTP 请求、本机 MLX 环境与单独的任务库。
+- * [OUTPUT]: 可取消的串行临摹、原图对照、SVG 下载和待采用画片。
++ * [OUTPUT]: 上传图片校验、串行临摹、原图对照、SVG 下载和待采用画片。
+  * [POS]: 任务和原稿独立于工程修订。采用复用现有 batch 命令。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+  */
+@@ -42,7 +42,7 @@ function dimensions(image,mime){
+   }
+   throw invalid('无法读取图片尺寸');
+ }
+-function upload(input) {
++export function parseImageUpload(input) {
+   checked(input,['name','src']);
+   if(typeof input.name!=='string'||!input.name.trim()||input.name.length>120)throw invalid('底稿名称需 1–120 个字符');
+   if(typeof input.src!=='string'||input.src.length>12*1024*1024+64)throw invalid('底稿超过 9 MiB',413);
+@@ -57,7 +57,7 @@ function upload(input) {
+   if(!ok)throw invalid('文件头与图片类型不一致');
+   const [w,h]=dimensions(image,mime);
+   if(!w||!h||w>16384||h>16384||w*h>48*1024*1024)throw invalid('图片超过 48 百万像素或画幅尺寸无效');
+-  return {image,name:input.name.trim(),mime};
++  return {image,name:input.name.trim(),mime,width:w,height:h};
+ }
+ const killGroup=child=>{try{if(child.pid)process.kill(-child.pid,'SIGKILL');}catch{}};
+ function run(dir,message,timeout){
+@@ -145,7 +145,7 @@ export function createSvgJobs(file,options={}) {
+       open();
+       if(!id){
+         if(req.method==='GET')return reply(res,200,db.prepare('SELECT * FROM jobs ORDER BY created DESC,rowid DESC LIMIT 100').all().map(visible));
+-        if(req.method==='POST')return reply(res,202,insert(upload(await readBody(req))));
++        if(req.method==='POST')return reply(res,202,insert(parseImageUpload(await readBody(req))));
+         throw invalid('不支持该方法',405);
+       }
+       const row=get(id);if(!row)throw invalid('任务不存在',404);
+diff --git a/ui/AGENTS.md b/ui/AGENTS.md
+index 9cfa091..4ccceeb 100644
+--- a/ui/AGENTS.md
++++ b/ui/AGENTS.md
+@@ -8,6 +8,8 @@
+ - node-details.js 生成参数检查器、路径诊断和建点菜单的原子命令。
+ - node-details.test.js 校验菜单的插入、分叉和独立建点。
+ - node-editor.css 定义端口命中区域、曲线和节点检查器。
++- repair-dialog.js 把定向原图标注转换为像素坐标，预览修复稿并整批采用玻璃画片。
++- repair-dialog.test.js 检查拖框取样、阈值和输入变更后旧响应的丢弃。
+ - vector-dialog.test.js 验证延迟的详情响应不会更改当前采用对象。
+ - vector-dialog.js 选择底稿，查询矢量任务，以同一修订号预演并采用透明画片。
+ - dialogs.js 提供工程配置、导出、参考镜头和命令帮助。
+diff --git a/ui/dialogs.js b/ui/dialogs.js
+index 91b20f0..bf22a4e 100644
+--- a/ui/dialogs.js
++++ b/ui/dialogs.js
+@@ -1,6 +1,6 @@
+ /**
+  * [INPUT]: 工程、选择项、原片取样图和所选节点的接线方案。
+- * [OUTPUT]: 导入导出、工程设置、参考和 agent 帮助对话框。
++ * [OUTPUT]: 图层导入及 MG 修复入口、工程设置、参考和 agent 帮助对话框。
+  * [POS]: 只生成对话框。main 负责提交和错误反馈。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+  */
+@@ -19,7 +19,7 @@ export function modal(title,body,wide=false){
+   if(!box.open)box.showModal();
+ }
+ export function showAdd(){
+-  modal('添加图层',`<div class="dialog-actions">${item('import-image','ImagePlus','导入图像','PNG、JPEG、WebP 或 GIF 首帧，支持透明画片')}${item('generate-svg','Layers','从图片生成矢量画片','在本机临摹为 SVG，可采用整幅或独立分组')}${item('add-solid','Square','纯色画片','用于色纸、背景或转场')}${item('add-fx','Sparkles','粒子图层','创建带有发射、运动、外观与输出节点的粒子图')}</div>`);
++  modal('添加图层',`<div class="dialog-actions">${item('import-image','ImagePlus','导入图像','PNG、JPEG、WebP 或 GIF 首帧，支持透明画片')}${item('generate-svg','Layers','从图片生成矢量画片','在本机临摹为 SVG，可采用整幅或独立分组')}${item('repair-mg','SlidersHorizontal','修复 MG 素材','拆分玻璃卡片，或从笔迹提取中心线动画')}${item('add-solid','Square','纯色画片','用于色纸、背景或转场')}${item('add-fx','Sparkles','粒子图层','创建带有发射、运动、外观与输出节点的粒子图')}</div>`);
+ }
+ export function showExport(p,t){
+   modal('导出镜头',`<div class="dialog-actions">${item('out-frame','Image','当前帧 · PNG',t.toFixed(3)+' s ｜ '+p.width+' × '+p.height+' px')}${item('out-seq','Film','动画序列 · ZIP',Math.ceil(p.duration*p.fps)+' 帧 PNG ｜ '+p.fps+' fps')}${item('out-project','FileJson','工程文件 · JSON','包含图层、素材、关键帧、灯光和粒子图')}</div>`);
+diff --git a/ui/main.js b/ui/main.js
+index 0871b3e..b5581b2 100644
+--- a/ui/main.js
++++ b/ui/main.js
+@@ -1,5 +1,5 @@
+ /**
+- * [INPUT]: 矢量生成任务、本机工程 API、Three.js 舞台、节点画布、属性面板和导出器。
++ * [INPUT]: 矢量生成任务、本机工程 API、Three.js 舞台、节点画布、矢量与修复对话框和导出器。
+  * [OUTPUT]: 可编辑摄影台、分层绕拍和 window.multiplane 浏览器命令接口。
+  * [POS]: 工作台入口。界面操作与 agent 使用同一修订号协议。
+  * [PROTOCOL]: Update this header on change, then check AGENTS.md
+@@ -21,6 +21,7 @@ import {modal,showAdd,showExport,showSettings,showAgent,showReference,showNodes}
+ import {exportFrame,exportSequence,downloadProject} from './export.js';
+ import {connect} from './session.js';
+ import {openVectorDialog} from './vector-dialog.js';
++import {openRepairDialog} from './repair-dialog.js';
+ 
+ const $=selector=>document.querySelector(selector);
+ $('#app').innerHTML=shell();
+@@ -271,8 +272,9 @@ async function action(name){
+     case 'remove-node':{
+       const nodeId=selectedNode;confirmChange('删除节点','将同时移除连接到这个节点的线。',rev=>send({op:'node.remove',id:l.id,nodeId},{revision:rev}));return;
+     }
++    case 'repair-mg':
+     case 'generate-svg':
+-      openVectorDialog({modal,readImage,notice,revision:()=>state.revision,commit:send,
++      (name==='repair-mg'?openRepairDialog:openVectorDialog)({modal,readImage,notice,revision:()=>state.revision,commit:send,
+         adopted:id=>{choose('layer',id);closeDialog();}});
+       return;
+     case 'import-image':$('#file-image').click();return;
+diff --git a/ui/panels.css b/ui/panels.css
+index befe473..019d3f6 100644
+--- a/ui/panels.css
++++ b/ui/panels.css
+@@ -405,3 +405,23 @@ dialog::backdrop { background: #08090bb5; }
+ .svg-result fieldset { margin:12px 0; max-height:140px; overflow:auto; border:1px solid var(--line); }
+ .svg-result fieldset label { display:inline-flex; align-items:center; padding:3px 8px; }
+ .svg-result a { display:inline-block; margin-top:10px; color:var(--amber); }
++
++.repair-panel { display:grid; gap:12px; }
++.repair-panel [hidden] { display:none; }
++.repair-setup, .repair-links, .repair-card { display:flex; align-items:center; flex-wrap:wrap; gap:9px 14px; }
++.repair-setup label, .repair-card label { display:flex; align-items:center; gap:5px; }
++.repair-panel input[type=number] { width:68px; }
++.repair-images { display:grid; gap:12px; }
++.repair-images:has([data-output]:not([hidden])) { grid-template-columns:repeat(2,minmax(0,1fr)); }
++.repair-images figure { margin:0; min-width:0; }
++.repair-images figcaption { color:var(--muted); margin-bottom:5px; }
++.repair-images canvas, .repair-images img {
++  display:block; margin:auto; max-width:100%; max-height:38vh; height:auto; object-fit:contain;
++  background:repeating-conic-gradient(#363943 0 25%,#40434c 0 50%) 0 0/16px 16px;
++}
++.repair-images canvas.marking { cursor:crosshair; touch-action:none; }
++.repair-card { border-top:1px solid var(--line); padding:6px 0; }
++.repair-card strong { min-width:43px; }
++.repair-links a { color:var(--amber); }
++.repair-panel [data-status] { margin:0; color:var(--muted); }
++.repair-panel [data-status]:empty { display:none; }
+diff --git a/ui/repair-dialog.js b/ui/repair-dialog.js
+new file mode 100644
+index 0000000..692fab0
+--- /dev/null
++++ b/ui/repair-dialog.js
+@@ -0,0 +1,213 @@
++/**
++ * [INPUT]: 原始图片、按前后顺序标注的圆角卡片或描边阈值。
++ * [OUTPUT]: 同源修复任务、动画预览、SVG 下载和版本化的整批加层。
++ * [POS]: 场景图层中的 MG 修复面板，与模型临摹入口并列。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++import {esc} from './view.js';
++
++export function imagePoint(bounds,image,x,y,edge){
++  const positions=[(x-bounds.left)/bounds.width,(y-bounds.top)/bounds.height];
++  return positions.map((v,i)=>{
++    const size=i===0?image.width:image.height;
++    return Math.max(0,Math.min(edge?size:size-1,edge?Math.round(v*size):Math.floor(v*size)));
++  });
++}
++export function cardBox(a,b){
++  return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
++}
++function includesPixel(card,point){
++  const [x0,y0,x1,y1]=card.box,r=card.radius,x=point[0]+.5,y=point[1]+.5;
++  if(x<x0||x>=x1||y<y0||y>=y1)return false;
++  const dx=x-Math.max(x0+r,Math.min(x1-r,x)),dy=y-Math.max(y0+r,Math.min(y1-r,y));
++  return dx*dx+dy*dy<=r*r;
++}
++export function repairSpec(mode,cards,threshold){
++  if(mode==='stroke'){
++    if(threshold==='')return {mode};
++    const value=Number(threshold);
++    if(!Number.isInteger(value)||value<1||value>255)throw new Error('阈值需要 1–255 的整数');
++    return {mode,threshold:value};
++  }
++  if(mode!=='glass'||!cards.length||cards.length>8)throw new Error('请标注 1–8 张玻璃卡片');
++  const result=cards.map((draft,i)=>{
++    const {box,sample}=draft,radius=Number(draft.radius),limit=Math.min(box[2]-box[0],box[3]-box[1])/2;
++    if(limit<4)throw new Error('每张卡片至少需要 8 × 8 像素');
++    if(draft.radius===''||!Number.isFinite(radius)||radius<0||radius>limit)throw new Error('卡片 '+(i+1)+' 的圆角半径需在 0–'+limit+' 像素之间');
++    const card={box,sample,radius};
++    if(!sample||!includesPixel(card,sample)||sample[0]<box[0]+2||sample[1]<box[1]+2||sample[0]>=box[2]-2||sample[1]>=box[3]-2)throw new Error('请在卡片 '+(i+1)+' 内选择距离边框至少 2 像素的取样点');
++    if(draft.opacity!==''){
++      const opacity=Number(draft.opacity);
++      if(!Number.isFinite(opacity)||opacity*255<=.5||opacity*255>254.5)throw new Error('卡片 '+(i+1)+' 的不透明度需大于 0、小于 1，量化后须为 1–254');
++      card.opacity=opacity;
++    }
++    return card;
++  });
++  result.forEach((card,i)=>{
++    const [x,y]=card.sample;
++    if(result.some((other,j)=>j!==i&&x>=other.box[0]-2&&x<other.box[2]+2&&y>=other.box[1]-2&&y<other.box[3]+2)){
++      throw new Error('卡片 '+(i+1)+' 的取样窗与其他卡片重叠，请避开遮挡区域重新取色');
++    }
++  });
++  return {mode,cards:result};
++}
++async function jsonRequest(url,options){
++  const response=await fetch(url,options);
++  const data=await response.json();
++  if(!response.ok)throw new Error(data.error||'MG 修复失败');
++  return data;
++}
++export function openRepairDialog({modal,readImage,notice,revision,commit,adopted}){
++  modal('修复 MG 素材',`<div class="repair-panel">
++    <div class="repair-setup"><label>参考图 <input data-file type="file" accept="image/png,image/jpeg,image/webp"></label>
++    <label>修复方式 <select data-mode><option value="glass">玻璃卡片拆层</option><option value="stroke">逐笔写入（中心线描边）</option></select></label></div>
++    <label data-stroke hidden>二值化阈值 <input data-threshold type="number" min="1" max="255" step="1" placeholder="默认 64"></label>
++    <div class="repair-images" hidden><figure><figcaption>参考图</figcaption><canvas data-board aria-label="在参考图上标注玻璃卡片"></canvas></figure>
++    <figure data-output hidden><figcaption>修复动画</figcaption><img data-preview alt="修复后的动画预览"></figure></div>
++    <div data-glass hidden><p data-help class="dialog-note"></p><div data-cards></div></div>
++    <p data-status role="status"></p><div class="dialog-line"><button class="subtle" data-stop hidden>取消修复</button><button class="primary" data-run disabled>生成修复稿</button></div>
++    <div data-links class="repair-links" hidden></div></div>`,true);
++  const panel=document.querySelector('.repair-panel'),q=selector=>panel.querySelector(selector);
++  const dialog=panel.closest('dialog'),canvas=q('[data-board]'),ctx=canvas.getContext('2d');
++  const file=q('[data-file]'),mode=q('[data-mode]'),threshold=q('[data-threshold]'),rows=q('[data-cards]');
++  const run=q('[data-run]'),stop=q('[data-stop]'),out=q('[data-output]'),links=q('[data-links]'),status=q('[data-status]');
++  let image=null,src='',name='',cards=[],sampling=-1,drag=null,version=0,sourceVersion=0,request=null,result=null;
++  const active=()=>dialog.open&&panel.isConnected;
++  function invalidate(){
++    version++;request?.abort();request=null;result=null;stop.hidden=true;out.hidden=true;links.hidden=true;
++    links.replaceChildren();q('[data-preview]').removeAttribute('src');status.textContent='';run.disabled=!image;
++  }
++  function paint(){
++    if(!image)return;
++    const scaleX=canvas.width/image.width,scaleY=canvas.height/image.height;
++    ctx.setTransform(1,0,0,1,0,0);
++    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
++    if(mode.value!=='glass'||result)return;
++    function outline(box,number,radius){
++      const [left,top,right,bottom]=box.map((v,i)=>v*(i%2?scaleY:scaleX));
++      ctx.strokeStyle='#ffb440';ctx.lineWidth=2;ctx.beginPath();
++      ctx.roundRect(left,top,right-left,bottom-top,Math.max(0,Math.min((right-left)/2,(bottom-top)/2,Number(radius)*Math.min(scaleX,scaleY)||0)));
++      ctx.stroke();ctx.fillStyle='#1d2027';ctx.fillRect(left,top,20,18);
++      ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText(String(number),left+5,top+14);
++    }
++    cards.forEach((card,i)=>{
++      outline(card.box,i+1,card.radius);
++      if(card.sample){
++        const [x,y]=card.sample.map((v,j)=>(v+.5)*(j?scaleY:scaleX));
++        ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fillStyle='#111';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
++      }
++    });
++    if(drag)outline(cardBox(drag.a,drag.b),cards.length+1,0);
++  }
++  function help(){
++    const glass=mode.value==='glass';
++    q('[data-stroke]').hidden=glass;q('[data-glass]').hidden=!glass||!image;
++    q('.repair-images').hidden=!image;canvas.classList.toggle('marking',glass);
++    canvas.setAttribute('aria-label',glass?'在参考图上标注玻璃卡片':'中心线描边参考图');
++    q('[data-help]').textContent=sampling>=0?'点击卡片 '+(sampling+1)+' 的独立填充区域。取样窗为 5 × 5 像素，需避开边框和其他卡片。':
++      cards.length===8?'已标注 8 张卡片。可重新取色或删除卡片。':'从后到前拖出每张卡片的边框，再点击平坦填充处。底图已合成背景时，请填写估计不透明度，拆层后的填充色也是近似值。';
++  }
++  function showCards(){
++    rows.innerHTML=cards.map((card,i)=>`<div data-row="${i}" class="repair-card"><strong>卡片 ${i+1}</strong>
++      <label>圆角 px <input data-field="radius" aria-label="卡片 ${i+1} 圆角" type="number" min="0" step="any" value="${esc(card.radius)}"></label>
++      <label title="带背景的底稿需要估计不透明度，填充色也是近似值">不透明度 <input data-field="opacity" aria-label="卡片 ${i+1} 不透明度" type="number" min="0" max="1" step="any" placeholder="可选" value="${esc(card.opacity)}"></label>
++      <button class="subtle" data-sample>${card.sample?'重新取色':'选取填充色'}</button><button class="subtle" data-delete>删除</button></div>`).join('');
++    help();paint();
++  }
++  file.onchange=async()=>{
++    const next=file.files[0];if(!next)return;
++    const seq=++sourceVersion;
++    invalidate();drag=null;image?.close();image=null;src='';cards=[];sampling=-1;run.disabled=true;showCards();
++    try{
++      if(next.size>9*1024*1024)throw new Error('请选择不超过 9 MiB 的图片');
++      if(!['image/png','image/jpeg','image/webp'].includes(next.type))throw new Error('请选择 PNG、JPEG 或 WebP');
++      const bytes=await readImage(next);
++      if(!active()||seq!==sourceVersion)return;
++      const bitmap=await createImageBitmap(next,{imageOrientation:'from-image'});
++      if(!active()||seq!==sourceVersion){bitmap.close();return;}
++      if(Math.min(bitmap.width,bitmap.height)<8||Math.max(bitmap.width,bitmap.height)>4096){
++        bitmap.close();throw new Error('参考图边长须在 8–4096 像素之间');
++      }
++      image=bitmap;name=next.name;src=bytes;
++      const scale=Math.min(1,1200/image.width,850/image.height);
++      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
++      run.disabled=false;showCards();
++    }catch(error){if(active()&&seq===sourceVersion){file.value='';notice(error.message);}}
++  };
++  mode.onchange=()=>{invalidate();drag=null;help();paint();};
++  threshold.oninput=invalidate;
++  rows.oninput=event=>{
++    const field=event.target.dataset.field,index=event.target.closest('[data-row]')?.dataset.row;
++    if(field&&index!==undefined){invalidate();cards[index][field]=event.target.validity.badInput?NaN:event.target.value;paint();}
++  };
++  rows.onclick=event=>{
++    const button=event.target.closest('button');
++    if(!button)return;
++    const i=Number(button.closest('[data-row]').dataset.row);
++    invalidate();drag=null;
++    if(button.hasAttribute('data-delete')){
++      cards.splice(i,1);sampling=cards.findIndex(card=>!card.sample);
++    }else{sampling=i;cards[i].sample=null;}
++    showCards();
++  };
++  const point=(event,edge)=>imagePoint(canvas.getBoundingClientRect(),image,event.clientX,event.clientY,edge);
++  canvas.onpointerdown=event=>{
++    if(!image||mode.value!=='glass'||event.button!==0||!event.isPrimary)return;
++    if(sampling>=0){
++      const card=cards[sampling],sample=point(event,false);
++      if(!includesPixel({...card,radius:Number(card.radius)||0},sample)){notice('请在这张卡片的圆角边框内取色');return;}
++      invalidate();card.sample=sample;sampling=cards.findIndex(c=>!c.sample);showCards();return;
++    }
++    if(cards.length>=8){notice('最多可标注 8 张卡片');return;}
++    invalidate();const a=point(event,true);
++    drag={a,b:a,id:event.pointerId};canvas.setPointerCapture(event.pointerId);paint();
++  };
++  canvas.onpointermove=event=>{if(drag?.id===event.pointerId){drag.b=point(event,true);paint();}};
++  canvas.onpointercancel=()=>{drag=null;paint();};
++  canvas.onpointerup=event=>{
++    if(drag?.id!==event.pointerId)return;
++    const box=cardBox(drag.a,point(event,true));drag=null;
++    const short=Math.min(box[2]-box[0],box[3]-box[1]);
++    if(short<8){notice('请拖出至少 8 × 8 像素的卡片');paint();return;}
++    cards.push({box,sample:null,radius:Math.min(16,short/2),opacity:''});
++    sampling=cards.length-1;showCards();
++  };
++  stop.onclick=()=>{invalidate();status.textContent='已取消修复';paint();};
++  run.onclick=async()=>{
++    if(!image||request)return;
++    let spec;
++    try{spec=repairSpec(mode.value,cards,threshold.validity?.badInput?NaN:threshold.value);}
++    catch(error){notice(error.message);return;}
++    invalidate();const epoch=version;request=new AbortController();
++    run.disabled=true;stop.hidden=false;status.textContent='正在修复…';paint();
++    try{
++      const data=await jsonRequest('/api/mg/repairs',{method:'POST',headers:{'Content-Type':'application/json'},
++        signal:request.signal,body:JSON.stringify({name,src,spec})});
++      if(!active()||epoch!==version)return;
++      result=data;
++      const path='/api/mg/repairs/'+encodeURIComponent(data.id);
++      q('[data-preview]').src=path+'/preview';out.hidden=false;links.hidden=false;paint();
++      links.innerHTML=`<a href="${path}/svg" download>下载 SVG</a><a href="${path}/preview" download="mg-repair.webp">下载动效</a><a href="${path}/report" download>下载修复报告</a>`+
++        (data.mode==='glass'?'<button class="primary" data-adopt>将玻璃卡片加入镜头</button>':'');
++      status.textContent=(data.warnings||[]).join(' ');
++    }catch(error){if(active()&&epoch===version)status.textContent=error.message;}
++    finally{if(active()&&epoch===version){request=null;stop.hidden=true;run.disabled=false;}}
++  };
++  links.onclick=async event=>{
++    if(!event.target.closest('[data-adopt]')||!result||panel.inert)return;
++    const epoch=version,rev=revision();
++    panel.inert=true;
++    try{
++      const {layers}=await jsonRequest('/api/mg/repairs/'+encodeURIComponent(result.id)+'/plates');
++      if(!active()||epoch!==version)return;
++      if(!layers?.length)throw new Error('候选中没有可采用的玻璃画片');
++      const command={op:'batch',commands:layers.map(layer=>({op:'layer.add',layer}))};
++      await commit(command,{revision:rev,dryRun:true});
++      if(!active()||epoch!==version)return;
++      await commit(command,{revision:rev});
++      if(active())adopted(layers.at(-1).id);
++    }catch(error){if(active())notice(error.message);}
++    finally{panel.inert=false;}
++  };
++  dialog.addEventListener('close',()=>{sourceVersion++;invalidate();image?.close();image=null;drag=null;},{once:true});
++}
+diff --git a/ui/repair-dialog.test.js b/ui/repair-dialog.test.js
+new file mode 100644
+index 0000000..80d86ce
+--- /dev/null
++++ b/ui/repair-dialog.test.js
+@@ -0,0 +1,69 @@
++/**
++ * [INPUT]: 已定向画板、反向拖框和玻璃卡片标注。
++ * [OUTPUT]: 验证修复参数、取样位置与遮挡检查。
++ * [POS]: 校验网页发送给本机 MG 修复命令的像素坐标。
++ * [PROTOCOL]: Update this header on change, then check AGENTS.md
++ */
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {imagePoint,cardBox,repairSpec} from './repair-dialog.js';
++
++test('缩放的竖图画板能框到图像边缘，取色点保持在源像素内',()=>{
++  const bounds={left:30,top:10,width:125,height:250},img={width:400,height:800};
++  assert.deepEqual(imagePoint(bounds,img,155,260,true),[400,800]);
++  assert.deepEqual(imagePoint(bounds,img,155,260,false),[399,799]);
++  assert.deepEqual(cardBox([400,800],[8,16]),[8,16,400,800]);
++});
++
++test('卡片从后到前生成，显式透明度与自动估算分别传递',()=>{
++  const cards=[{box:[0,0,120,80],sample:[18,27],radius:'16',opacity:''},
++    {box:[40,20,130,100],sample:[127,55],radius:'10',opacity:'0.6'}];
++  assert.deepEqual(repairSpec('glass',cards,''),{mode:'glass',cards:[
++    {box:[0,0,120,80],sample:[18,27],radius:16},
++    {box:[40,20,130,100],sample:[127,55],radius:10,opacity:.6}
++  ]});
++  assert.throws(()=>repairSpec('glass',[{...cards[0],sample:[50,45]},cards[1]],''),/遮挡/);
++  assert.throws(()=>repairSpec('glass',[{...cards[0],sample:[0,0]}],''),/内选择/);
++  assert.throws(()=>repairSpec('glass',[{...cards[0],opacity:'2'}],''),/透明度/);
++  assert.throws(()=>repairSpec('glass',[cards[0],{...cards[1],sample:[120,50]}],''),/遮挡/);
++});
++
++test('描边阈值可采用命令默认值或指定整数',()=>{
++  assert.deepEqual(repairSpec('stroke',[],''),{mode:'stroke'});
++  assert.throws(()=>repairSpec('stroke',[],'0'),/阈值/);
++  assert.deepEqual(repairSpec('stroke',[],'1'),{mode:'stroke',threshold:1});
++  assert.deepEqual(repairSpec('stroke',[],'255'),{mode:'stroke',threshold:255});
++  assert.throws(()=>repairSpec('stroke',[],'0.5'),/阈值/);
++});
++
++test('用户更改参数后，晚到的修复响应不能成为可采用候选',async t=>{
++  const {openRepairDialog}=await import('./repair-dialog.js');
++  const nodes=new Map(),dialog={open:true,addEventListener(){}};
++  const node=selector=>{
++    if(!nodes.has(selector))nodes.set(selector,{
++      value:'',setAttribute(){},classList:{toggle(){}},replaceChildren(){},removeAttribute(){},
++      getContext(){return {setTransform(){},clearRect(){},drawImage(){}}}
++    });
++    return nodes.get(selector);
++  };
++  const panel={isConnected:true,closest:()=>dialog,querySelector:node};
++  globalThis.document={querySelector:()=>panel};globalThis.createImageBitmap=async()=>({width:150,height:100,close(){}});
++  t.after(()=>{delete globalThis.document;delete globalThis.createImageBitmap;});
++  node('[data-mode]').value='stroke';
++  let finish,requestSignal;
++  t.mock.method(globalThis,'fetch',async(url,init)=>{
++    assert.equal(url,'/api/mg/repairs');requestSignal=init.signal;
++    await new Promise(resolve=>{finish=resolve;});
++    return Response.json({id:'old',mode:'stroke'});
++  });
++  openRepairDialog({modal(){},readImage:async()=>'data:image/png;base64,AA==',notice:assert.fail});
++  node('[data-file]').files=[{name:'example.png',type:'image/png',size:25}];
++  await node('[data-file]').onchange();
++  const old=node('[data-run]').onclick();
++  node('[data-threshold]').value='98';node('[data-threshold]').oninput();
++  assert.equal(requestSignal.aborted,true);
++  finish();await old;
++  assert.equal(node('[data-links]').hidden,true);
++  assert.equal(node('[data-output]').hidden,true);
++  assert.equal(node('[data-run]').disabled,false);
++});

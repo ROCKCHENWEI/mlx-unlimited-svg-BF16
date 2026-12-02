@@ -1,0 +1,47 @@
+{
+  "frames": 36,
+  "frame_ms": 80,
+  "mode": "glass",
+  "model_svg_sha256": "bb28769494c3bed4a0a6698404d72aad602af6b86ab2cef387ab30e2357c530a",
+  "points": [
+    [
+      121,
+      100
+    ],
+    [
+      337,
+      167
+    ],
+    [
+      251,
+      147
+    ]
+  ],
+  "source_alpha": [
+    92,
+    139,
+    181
+  ],
+  "repaired_alpha": [
+    92,
+    139,
+    181
+  ],
+  "svg_alpha": [
+    92,
+    139,
+    181
+  ],
+  "bf16_alpha": [
+    255,
+    255,
+    255
+  ],
+  "separation_point": [
+    215,
+    147
+  ],
+  "alpha_before_separation": 181,
+  "alpha_after_separation": 92,
+  "changing_frames": 32
+}

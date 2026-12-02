@@ -4,7 +4,7 @@ arm64 macOS + Python 3.12 + MLX/Metal + safetensors.
 
 | Path | Responsibility |
 | --- | --- |
-| mlx_unlimited_svg/ | Model verification, preprocessing, Metal generation and public CLI/API. |
+| mlx_unlimited_svg/ | BF16 模型运行、Metal 生成、公共 CLI/API 与 MG 资产修复。 |
 | tests/ | Regressions and zero-sum CPU comparison. |
 | acceptance/ | Public test inputs, fixed-prefix examples and reproducible M5 benchmark. |
 | parity/ | PyTorch CPU and MLX numerical comparison. |

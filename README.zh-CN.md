@@ -45,7 +45,7 @@ Python 可通过 `load_model("model", quant="bf16")` 加载模型，再传入 `g
 
 ## 实测与适用范围
 
-[10 道 MG 动画素材挑战](acceptance/svg-capabilities/README.md)收录输入、原始 SVG、逐题判定和三镜头动效试拍。[玻璃卡与逐笔修复](acceptance/svg-capabilities/repairs/README.md)提供可编辑 SVG 和两段前后对照。
+[10 道 MG 动画素材挑战](acceptance/svg-capabilities/README.md)收录输入、原始 SVG、逐题判定和三镜头动效试拍。[玻璃卡与逐笔修复](acceptance/svg-capabilities/repairs/README.md)提供可编辑 SVG 和两段前后对照。[工作台 MG 修复与栅格实测](acceptance/field-mg/README.md)收录玻璃拆层、自动中心线、五段对照动效和工作台补丁。
 
 在 M5 Max 上，五张固定图片各跑四次，20 次均生成完整 SVG。简单图热推理用时 **1.33–2.36 秒**。复杂街景生成 **16,444 token**，热推理用时 **69.62 秒**。MLX 分配器峰值为 **12.47 GiB**。原始 BF16 权重逐位对照通过。不同推理后端的坐标、颜色和布局仍有差异，生产前应核实文字和分组。NVIDIA 用户可参考[百度官方 CUDA 推理路线](https://github.com/baidu/Unlimited-SVG#inference)。
 

@@ -1,0 +1,57 @@
+{
+  "mode": "glass",
+  "width": 480,
+  "height": 270,
+  "source_frame": 0,
+  "cards": [
+    {
+      "box": [
+        94,
+        58,
+        245,
+        194
+      ],
+      "rgb": [
+        91,
+        67,
+        126
+      ],
+      "opacity": 0.3411764705882353,
+      "opacity_source": "estimated",
+      "radius": 11
+    },
+    {
+      "box": [
+        266,
+        49,
+        372,
+        149
+      ],
+      "rgb": [
+        64,
+        119,
+        226
+      ],
+      "opacity": 0.4196078431372549,
+      "opacity_source": "estimated",
+      "radius": 10
+    },
+    {
+      "box": [
+        263,
+        143,
+        382,
+        230
+      ],
+      "rgb": [
+        70,
+        49,
+        126
+      ],
+      "opacity": 0.47843137254901963,
+      "opacity_source": "estimated",
+      "radius": 11
+    }
+  ],
+  "warning": "颜色取自合成像素，透明度为人工估计，重新叠加时颜色会变化。"
+}

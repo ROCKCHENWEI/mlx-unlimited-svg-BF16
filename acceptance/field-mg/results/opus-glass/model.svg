@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="backgroundGlow" cx="36%" cy="48%" r="69%">
+      <stop offset="0" stop-color="#263b8b"/>
+      <stop offset=".43" stop-color="#1b1b4b"/>
+      <stop offset=".76" stop-color="#0b0b20"/>
+      <stop offset="1" stop-color="#070713"/>
+    </radialGradient>
+    <radialGradient id="violetHaze">
+      <stop stop-color="#a52acb" stop-opacity=".8"/>
+      <stop offset=".48" stop-color="#7b1caf" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#6b168e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blueHaze">
+      <stop stop-color="#3c9bdd" stop-opacity=".8"/>
+      <stop offset=".5" stop-color="#2879b7" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#1b4b8b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tealHaze">
+      <stop stop-color="#00a4b0" stop-opacity=".65"/>
+      <stop offset=".5" stop-color="#007b8d" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#00616f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="assistantPanel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#a64bdd"/>
+      <stop offset=".35" stop-color="#8b4bdd"/>
+      <stop offset=".7" stop-color="#4b7ce0"/>
+      <stop offset="1" stop-color="#3b8bdd"/>
+    </linearGradient>
+    <linearGradient id="assistantShine" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#d77bff" stop-opacity="0"/>
+      <stop offset=".55" stop-color="#c17bff" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#a4baff" stop-opacity=".48"/>
+    </linearGradient>
+    <linearGradient id="listeningPanel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#4b8ce0"/>
+      <stop offset=".5" stop-color="#3b8bdd"/>
+      <stop offset="1" stop-color="#3b6bcc"/>
+    </linearGradient>
+    <linearGradient id="listeningShine" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#8b9cff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#a0b9ff" stop-opacity=".3"/>
+    </linearGradient>
+    <linearGradient id="controlPanel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#4b9bdd"/>
+      <stop offset=".45" stop-color="#4b6bce"/>
+      <stop offset="1" stop-color="#5b3b8b"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="35%" cy="29%" r="76%">
+      <stop stop-color="#e0baff"/>
+      <stop offset=".18" stop-color="#b77afb"/>
+      <stop offset=".48" stop-color="#8b3ce5"/>
+      <stop offset=".8" stop-color="#7b2bdd"/>
+      <stop offset="1" stop-color="#6c2acb"/>
+    </radialGradient>
+    <linearGradient id="button" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#a16bea"/>
+      <stop offset="1" stop-color="#7b3dcc"/>
+    </linearGradient>
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="19"/>
+    </filter>
+    <filter id="panelShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="textGlow" x="-20%" y="-30%" width="140%" height="160%">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+    <path id="wave" d="M0 224V230M6 222V233M13 218V237M19 213V241M26 207V247M32 201V252M38 196V256M45 201V252M51 207V247M58 213V241M64 218V237M70 222V230M77 224V228M83 224V228M90 224V228M96 224V228M102 224V228M109 224V228M115 224V228M122 224V228M128 224V228M134 224V228M141 224V228M147 224V228M154 224V228M160 224V228M166 224V228M173 224V228M179 224V228"/>
+  </defs>
+  <g id="background">
+    <path fill="url(#backgroundGlow)" d="M0 224H1024V800H0Z"/>
+    <ellipse cx="230" cy="335" rx="230" ry="201" fill="url(#violetHaze)"/>
+    <ellipse cx="414" cy="350" rx="230" ry="166" fill="url(#blueHaze)"/>
+    <ellipse cx="243" cy="704" rx="243" ry="145" fill="url(#tealHaze)"/>
+    <ellipse cx="491" cy="725" rx="230" ry="115" fill="url(#blueHaze)" opacity=".65"/>
+    <path d="M0 224H1024V800H0Z" fill="#080817" opacity=".12"/>
+  </g>
+  <g id="panel-shadows" fill="#02030b" opacity=".65" filter="url(#panelShadow)">
+    <path d="M213 352 499 346Q518 346 521 367L531 612Q531 634 510 638L230 653Q209 653 207 631L194 375Q194 354 213 352Z"/>
+    <path d="M591 329 777 339Q798 341 798 361L789 516Q787 535 768 535L585 533Q565 533 567 512L574 350Q574 329 591 329Z"/>
+    <path d="M580 538 794 533Q815 533 817 555L819 691Q819 713 798 715L582 725Q561 725 561 704L559 561Q559 540 580 538Z"/>
+  </g>
+  <g id="assistant-panel">
+    <path d="M213 348 495 341Q514 341 516 361L525 608Q525 627 506 629L228 644Q209 646 207 625L194 369Q192 350 213 348Z" fill="url(#assistantPanel)" stroke="#8b8bdd" stroke-opacity=".45" stroke-width="2"/>
+    <path d="M213 350 495 343Q512 343 514 361L523 608Q523 625 506 627L228 642Q211 644 209 625L196 369Q194 352 213 350Z" fill="url(#assistantShine)"/>
+    <path d="M213 350 495 343Q512 343 514 361" fill="none" stroke="#c4a0f4" stroke-opacity=".35"/>
+    <path d="M343 388 486 384Q495 384 495 393L497 410Q497 418 489 418L346 422Q337 422 337 414L335 397Q335 388 343 388Z" fill="#b16bea" opacity=".65"/>
+  </g>
+  <g id="listening-panel">
+    <path d="M589 324 774 335Q794 335 794 354L787 510Q787 529 768 529L582 527Q563 527 565 508L570 343Q570 324 589 324Z" fill="url(#listeningPanel)" stroke="#8b9bd0" stroke-opacity=".45" stroke-width="2"/>
+    <path d="M589 326 774 337Q791 337 791 354L785 510Q785 527 768 527L582 525Q565 525 567 508L572 343Q572 326 589 326Z" fill="url(#listeningShine)"/>
+    <path d="M589 326 774 337Q791 337 791 354" fill="none" stroke="#b0b4d8" stroke-opacity=".3"/>
+    <path d="M768 567 785 567Q794 567 794 576L794 585Q794 593 785 593L768 593Q757 593 757 585L757 576Q757 567 768 567Z" fill="#a45bea"/>
+    <path d="M768 570 785 570Q791 570 791 576" fill="none" stroke="#c18afb" stroke-opacity=".5"/>
+  </g>
+  <g id="audio-waveform" fill="none" stroke="#e0eaff" stroke-linecap="round" font-size="34">
+    <use href="#wave" opacity=".85" filter="url(#textGlow)" transform="translate(585 265)"/>
+    <use href="#wave" opacity=".95" transform="translate(585 265)"/>
+    <path d="M585 491V493M593 486V497M602 482V501M610 480V503M619 484V499M627 480V503M636 484V499M644 478V506M653 471V512M661 478V506M670 471V512M678 467V516M687 476V508M695 480V503M704 484V499M713 480V503M721 484V499M730 486V497M738 489V495M747 491V493M755 493V495M764 495V495" stroke-width="2"/>
+  </g>
+  <g id="assistant-details" font-family="Arial, Helvetica, sans-serif" fill="#f4eaff" font-size="34">
+    <text x="215" y="378" font-size="12" letter-spacing="1" opacity=".85">ASSISTANT</text>
+    <text x="346" y="407" font-size="14" font-weight="600" fill="#fff" transform="translate(-7 6) rotate(-1)">Plan my launch week</text>
+    <g font-size="15" transform="translate(-13 9) rotate(-1.5)">
+      <text x="220" y="448">Sure, I drafted a fine day plan,</text>
+      <text x="220" y="467">booked the review on Tuesday and</text>
+      <text x="220" y="486">queued the announcement for</text>
+      <text x="220" y="506">Thursday morning.</text>
+    </g>
+  </g>
+  <g id="listening-details" font-family="Arial, Helvetica, sans-serif" fill="#eef0ff" font-size="34">
+    <text x="576" y="561" font-size="12" letter-spacing="1" opacity=".8">LISTENING</text>
+    <text x="576" y="593" font-size="15" font-weight="600" transform="translate(-11 11) rotate(-1)">Smart replies</text>
+    <text x="576" y="623" font-size="15" transform="translate(-12 11) rotate(-1)">Creativity</text>
+    <text x="779" y="614" font-size="15" fill="#d8c9f5">75</text>
+    <path d="M576 634 794 627" fill="none" stroke="#b5a0e5" stroke-opacity=".45" stroke-width="1"/>
+    <path d="M593 646 631 644Q642 644 642 655 642 666 631 668L593 670Q580 670 580 659 580 649 593 646Z" fill="url(#button)"/>
+    <path d="M663 644 700 642Q713 642 713 653 713 663 700 666L663 668Q651 668 651 657 651 646 663 644Z" fill="url(#button)"/>
+    <path d="M734 640 768 638Q779 638 779 649 779 659 768 661L734 663Q723 663 723 653 723 642 734 640Z" fill="url(#button)"/>
+    <g font-size="12" font-weight="600" text-anchor="middle">
+      <text x="612" y="663" fill="#f5eaff">Cancel</text>
+      <text x="683" y="661" fill="#f5eaff">Friendly</text>
+      <text x="751" y="657" fill="#f5eaff">Formal</text>
+    </g>
+  </g>
+</svg>

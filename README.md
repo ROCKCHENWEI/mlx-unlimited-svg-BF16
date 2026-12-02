@@ -59,7 +59,7 @@ The banner is concept art. The chart is a real end-to-end output. MultiplaneStud
 
 ## Validation and scope
 
-[10 motion-graphics challenges](acceptance/svg-capabilities/README.md) include vector group isolation, fidelity checks, original outputs, and a three-shot animation preview. The [two repair studies](acceptance/svg-capabilities/repairs/README.md) cover alpha compositing and open-path write-on.
+[10 motion-graphics challenges](acceptance/svg-capabilities/README.md) include vector group isolation, fidelity checks, original outputs, and a three-shot animation preview. The [two repair studies](acceptance/svg-capabilities/repairs/README.md) cover alpha compositing and open-path write-on. [Workbench MG repair and raster-only validation](acceptance/field-mg/README.md) add independent RGBA glass plates, automatic centerlines and five side-by-side motions.
 
 ```sh
 .venv/bin/python -m pytest -q
