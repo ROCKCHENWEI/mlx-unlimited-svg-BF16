@@ -1,0 +1,97 @@
+{
+  "fps": 16,
+  "sampled_frames": 64,
+  "duration_seconds": 4.0,
+  "input_sha256": "1aa1912a967cd908a297d92005861922af40c60e89cecb41a55481f98d09dd09",
+  "model_svg_sha256": "f07d7f358384fc34328794536725c8b8bf806f955a676bfd3386753eb273a579",
+  "repaired_svg_sha256": "5ac26cde1d9ebfd49f5e0b62a5d3662e978b4dd84b2214283e84bfe5614b2af1",
+  "alpha_probes": [
+    {
+      "xy": [
+        24,
+        24
+      ],
+      "source": 0,
+      "model": 255,
+      "repaired": 0
+    },
+    {
+      "xy": [
+        230,
+        190
+      ],
+      "source": 126,
+      "model": 255,
+      "repaired": 126
+    },
+    {
+      "xy": [
+        760,
+        360
+      ],
+      "source": 153,
+      "model": 255,
+      "repaired": 153
+    },
+    {
+      "xy": [
+        510,
+        171
+      ],
+      "source": 185,
+      "model": 255,
+      "repaired": 185
+    },
+    {
+      "xy": [
+        520,
+        471
+      ],
+      "source": 116,
+      "model": 255,
+      "repaired": 116
+    }
+  ],
+  "moved_frame_probe": {
+    "t_seconds": 2,
+    "xy": [
+      402,
+      431
+    ],
+    "before_rgba": [
+      239,
+      236,
+      192,
+      255
+    ],
+    "after_rgba": [
+      242,
+      196,
+      88,
+      116
+    ]
+  },
+  "relocated_ring": {
+    "xy": [
+      352,
+      321
+    ],
+    "rgba": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "previous_xy": [
+      512,
+      276
+    ],
+    "previous_rgba_now": [
+      186,
+      118,
+      106,
+      203
+    ]
+  },
+  "encoded_frames": 36
+}

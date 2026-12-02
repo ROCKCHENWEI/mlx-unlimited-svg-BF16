@@ -12,6 +12,21 @@ SIZE = (1024, 576)
 INK, PAPER, TEAL, BLUE, GOLD, CORAL = "#142b45", "#f7f0de", "#178690", "#527aab", "#f6c361", "#eb8068"
 CJK = "/System/Library/Fonts/STHeiti Medium.ttc"
 
+# 参考底稿和矢量修复共用同一组几何。
+GLASS_CARDS = (
+    ("rear-panel", (142, 143, 650, 390), (32, 133, 162, 126)),
+    ("front-panel", (369, 224, 873, 463), (237, 113, 86, 153)),
+    ("translucent-vertical-band", (454, 150, 620, 481), (241, 195, 87, 116)),
+)
+GLASS_RING = (466, 272, 558, 364)
+OUTER_ARC = ((132, 69, 897, 517), 13, 333, INK, 4)
+INNER_ARCS = tuple(
+    ((316+i*18, 105+i*17, 728-i*18, 477-i*17), 208, 515, INK if i%2==0 else BLUE, 3)
+    for i in range(7)
+)
+TRACE = ((172, 432), (287, 373), (444, 441), (552, 354), (735, 439), (862, 350))
+TICKS = tuple((192+k*40, 525 if k%4 else 534) for k in range(17))
+
 
 def canvas(bg=PAPER):
     image = Image.new("RGB", SIZE, bg)
@@ -101,27 +116,22 @@ def gradient():
 
 def alpha():
     im = Image.new("RGBA", SIZE)
-    for box, paint in [((142, 143, 650, 390), (32, 133, 162, 126)),
-                       ((369, 224, 873, 463), (237, 113, 86, 153)),
-                       ((454, 150, 620, 481), (241, 195, 87, 116))]:
+    for _, box, paint in GLASS_CARDS:
         layer = Image.new("RGBA", SIZE)
         ImageDraw.Draw(layer).rounded_rectangle(box, 44, fill=paint)
         im.alpha_composite(layer)
     d = ImageDraw.Draw(im)
-    d.ellipse((466, 272, 558, 364), outline="white", width=8)
+    d.ellipse(GLASS_RING, outline="white", width=8)
     save(im, "06-glass-card-overlap")
 
 
 def stroke():
     im, d = canvas()
-    d.arc((132, 69, 897, 517), 13, 333, fill=INK, width=4)
-    for i in range(7):
-        bb = (316+i*18, 105+i*17, 728-i*18, 477-i*17)
-        d.arc(bb, 208, 515, fill=INK if i%2==0 else BLUE, width=3)
-    d.line([(172, 432), (287, 373), (444, 441), (552, 354), (735, 439), (862, 350)], fill=CORAL, width=4)
-    for k in range(17):
-        x = 192+k*40
-        d.line((x, 513, x, 525 if k%4 else 534), fill=INK, width=2)
+    for box, start, end, paint, width in (OUTER_ARC, *INNER_ARCS):
+        d.arc(box, start, end, fill=paint, width=width)
+    d.line(TRACE, fill=CORAL, width=4)
+    for x, end in TICKS:
+        d.line((x, 513, x, end), fill=INK, width=2)
     save(im, "07-stroke-write-on")
 
 

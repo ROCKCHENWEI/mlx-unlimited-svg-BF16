@@ -1,0 +1,29 @@
+{
+  "fps": 16,
+  "sampled_frames": 64,
+  "duration_seconds": 4.0,
+  "input_sha256": "141ff7ce9584a89bd88f1238d6f5d66f13edbbf781ecfa06279bc323a9ccc2c1",
+  "model_svg_sha256": "3312dfd765b26a0fed1f621c2ef35a33607675706c8054fa3395c81b51b7ec35",
+  "repaired_svg_sha256": "4e623a80097fcde22d55e0dddebb1f14c0aec537c12c5a3a65ae4e0097952e5a",
+  "comparison_to_source": {
+    "model": {
+      "source_pixels_with_target_within_2px": 0.6718652769135034,
+      "target_pixels_with_source_within_2px": 0.7389065410321025,
+      "rendered_ink_pixels": 27381
+    },
+    "repaired": {
+      "source_pixels_with_target_within_2px": 1.0,
+      "target_pixels_with_source_within_2px": 1.0,
+      "rendered_ink_pixels": 29759
+    }
+  },
+  "repaired_ink_checkpoints": {
+    "0": 0,
+    "8": 4275,
+    "20": 14558,
+    "36": 24710,
+    "48": 29279,
+    "63": 29759
+  },
+  "encoded_frames": 56
+}
